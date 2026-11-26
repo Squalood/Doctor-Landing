@@ -1,0 +1,96 @@
+# Pendientes · Landing Dra. Ana Karen
+
+Lista de lo que falta para pasar de prototipo a sitio en producción.
+Marca cada punto con `[x]` cuando quede resuelto.
+
+**Prioridad:** 🔴 bloquea la publicación · 🟡 importante · 🟢 mejora
+
+---
+
+## 0. Antes de publicar (urgente)
+
+- [ ] 🔴 **Despertar la API antes de compilar o publicar.** El servidor de Render se duerme; si tarda más de 10 segundos, la página usa los datos de respaldo (fotos locales, horario y precio de respaldo) hasta por 1 hora. Abrir antes en el navegador:
+  https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=dra-ana-karen-ramirez-iracheta&populate=*
+- [ ] 🔴 **Compilar desde cero:** borrar la carpeta `.next` antes de `npm run build`. Next.js guarda las respuestas de la API y puede publicar datos viejos (por ejemplo, sin las fotos nuevas del CMS).
+- [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): quedó escrita pero sin probar.** Para activarla:
+  1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+  2. Ponerlo como variable de entorno `REVALIDATE_SECRET` en el hosting. Ver [.env.example](.env.example); en local ya existe `.env.local` con uno de prueba, que no se sube a git.
+  3. En Strapi → Settings → Webhooks: URL `https://<dominio>/api/revalidate`, header `Authorization: Bearer <secreto>`, eventos de Entry y Media.
+  4. Probar: `curl -X POST https://<dominio>/api/revalidate -H "Authorization: Bearer <secreto>"` debe responder `"revalidated": true`.
+  Sin la variable, la ruta responde con error y el resto del sitio funciona igual (se actualiza solo cada hora).
+- [ ] 🟢 **Espera de la API:** valorar subir el límite de 10 a 60 segundos en [lib/doctor.ts](lib/doctor.ts) (`AbortSignal.timeout`), para que una API dormida no deje la página con datos de respaldo.
+
+## 1. Diseño y experiencia
+
+- [x] Migración a shadcn/ui + Tailwind CSS con un sistema de diseño unificado (colores, tipografía, radios, sombras).
+- [x] Versión de escritorio (≥1024 px) en dos columnas, sin cambiar la versión móvil.
+- [ ] 🟡 **Diseño para tablet (768–1023 px).** Hoy en ese rango se ve la columna móvil centrada (440 px). Definir una distribución intermedia, por ejemplo dos columnas más angostas o tarjetas en cuadrícula. Se agrega con el prefijo `md:` en los mismos componentes (`Container`, `TwoColumns` en [components/shared.tsx](components/shared.tsx)).
+- [ ] 🟡 **Probar en navegador real lo interactivo**, que solo se verificó con capturas: menú "Aa" (letra grande, leer en voz alta), historias (avance, video con sonido), cámara simulada, avisos emergentes, selectores de día y hora, interruptores.
+- [ ] 🟡 **Probar en dispositivos reales:** iPhone (Safari, zona del notch), Android (Chrome), y escritorio en Chrome, Safari, Firefox y Edge.
+- [ ] 🟢 **Modo oscuro.** Los colores ya están definidos (clase `.dark` en [app/globals.css](app/globals.css)), pero no se activa. Decidir si se usa y cómo (automático según el sistema o con un botón).
+- [ ] 🟢 **Foto de perfil.** La foto que manda la API es de medio cuerpo y en los círculos pequeños la cara se ve chica. Subir al CMS un retrato más cerrado.
+- [ ] 🟢 **Revisión visual de la escala tipográfica unificada:** algunos títulos pasaron de 17 a 18 px y algunos textos de 13.5 a 13 px.
+
+## 2. Datos del CMS (Lymbika)
+
+Ya vienen de la API: precio, horario de atención (días y horas de la agenda), WhatsApp, teléfono, cédula, nombre, ubicación, descripción, web, Instagram, Facebook, reseñas y el enlace al perfil en lymbika.com.
+
+- [ ] 🔴 **Nombre y ciudad sin acentos:** la API manda "Dra Ana Karen Ramirez Iracheta" y "Ciudad Juarez, Chih.". Debe decir "Dra. Ana Karen Ramírez Iracheta" y "Ciudad Juárez, Chih.". Se ve en la portada, el pase de cita y el título de la pestaña.
+- [ ] 🔴 **Idiomas:** `languagesSpoken` dice solo "Español", pero la landing dice "Atiende en inglés", tiene la opción "English · WhatsApp" y una pregunta frecuente que lo confirma. Confirmar con la doctora y corregir el que esté mal.
+- [ ] 🟡 **Duración de la consulta:** la landing dice 30 minutos y `service_rates` dice 60.
+- [ ] 🟡 **Horario:** la clínica dice "Lunes a Viernes 14:00–20:00" y el perfil "Martes a Viernes 15:00–20:00". La agenda usa el del perfil.
+- [ ] 🟡 **Tarifas sin nombre:** `service_rates` trae 5 precios ($1,111.11, $29,999, $1,388.89, $899, $1,999) sin decir a qué servicio corresponden. Con nombre se podrían mostrar en "También atiende" y en Catéter.
+- [ ] 🟡 **Precio de "Segunda opinión":** aparece como `[precio por confirmar]` en [lib/data.ts](lib/data.ts).
+- [ ] 🟢 **Calificación de Google** ("5.0 · 10 opiniones") escrita a mano. Actualizarla periódicamente o traerla de la API de Google Places.
+- [ ] 🟢 **Dirección escrita a mano** (Consultorio 631, Star Médica). La clínica en el CMS lista varias sedes ("Star Médica | UME | Sol"); decidir si se muestran.
+- [ ] 🟢 **Contenido sin usar de la API:** `videos` (2 Shorts de YouTube), `bannerImage` y el resto de fotos de `gallery`.
+
+### Fotos
+
+- [x] **Fotos de la doctora desde la API:**
+  - portada (`mainImage`): portada de Inicio, cabecera de Creatinina, historia "1.ª consulta" e imagen al compartir en redes;
+  - `doctora.jpg` y `procedimiento.jpg`: se buscan por nombre en `gallery`. Si cambian ese nombre en el CMS, actualizar `GALERIA` en [lib/doctor.ts](lib/doctor.ts);
+  - retrato (`image`): avatares.
+- [x] **Respaldo local:** si la API no responde o falta alguna foto, se usan `portada.jpg`, `doctora.jpg`, `procedimiento.jpg` y `avatar.jpg` de `public/img/`. Si en el CMS cambian una foto, la copia local no se actualiza sola: reemplazarla también si se quiere que el respaldo coincida.
+- [x] Borradas las fotos locales que ya no se usaban (`hero.jpg`, `doctora-escribiendo.jpg`).
+- [ ] 🟡 **Fotos que faltan de subir al CMS** (hoy solo están en `public/img/`). Lo ideal es un componente repetible de "historias" en Strapi (título, miniatura, cuadros con imagen, video o texto, botón y caso):
+  - `story-conocela.jpg`: miniatura circular de "Conócela" (200×200).
+  - `story-consulta.jpg`: miniatura circular de "1.ª consulta" (200×200).
+  - `doctora-mini.jpg`: miniatura circular de "Opiniones" (200×200).
+  - `video-poster.jpg`: miniatura de "¿Diabetes?" e imagen de espera del video (540×960).
+  - `video-diabetes.mp4` (1.1 MB): video de la historia "¿Diabetes?".
+  - `lymbika-iso.png` y `lymbika-iso-blanco.png`: logo de Lymbika. Es igual para todos los doctores, así que puede quedarse en el código.
+- [ ] 🟢 **Encuadre y texto alternativo en el CMS:** llenar `focalPoint` (la página ya lo usa para encuadrar la foto) y `alternativeText` en cada imagen.
+
+## 3. Funciones que hoy son simuladas
+
+Todo esto se ve funcionando, pero no hace nada real todavía.
+
+- [ ] 🔴 **Agendar cita.** "Confirmar" solo muestra la pantalla de cita; no se guarda nada. Opciones: enviar al enlace real de reserva (`clinic.scheduleLink`, en alyus.ai) o conectar con la agenda real de la doctora.
+- [ ] 🔴 **Horarios ocupados inventados.** Los días y horas salen del horario real, pero los "ocupados" son de ejemplo (`buildAgenda` en [lib/doctor.ts](lib/doctor.ts)); la API no informa citas tomadas.
+- [ ] 🔴 **Formulario sin validar:** nombre y WhatsApp aceptan cualquier cosa, y la casilla de consentimiento no se exige.
+- [ ] 🟡 **Chat:** las respuestas del "equipo" son automáticas y ficticias. Conectarlo a WhatsApp Business o a un sistema de mensajes real, o reemplazarlo por un botón directo a WhatsApp.
+- [ ] 🟡 **Grabación de audio:** solo muestra un cronómetro; no graba (falta `MediaRecorder` y el envío).
+- [ ] 🟡 **Escaneo de estudios:** la cámara es una animación; no toma fotos ni las sube.
+- [ ] 🟡 **Mi Control:** el audio siempre "entiende" los mismos valores (138/88, 71.4 kg, 142); las metas y el historial son de ejemplo.
+- [ ] 🟡 **Mi Atención:** perfiles (Rosa), fechas (5 y 8 de diciembre), receta y estudios son de ejemplo.
+- [ ] 🟢 Botones que solo muestran un aviso: "Agregar a Wallet", "Agregar a calendario", "Comparar laboratorios", "Agrega a un familiar".
+- [ ] 🟢 Interruptores sin efecto: lista de espera, compartir con un familiar, avisos por WhatsApp.
+- [ ] 🟢 Día de la cita en vivo (fila de pacientes, "llegar a las 4:15 pm") y código QR: son decorativos.
+
+## 4. Legal y confianza
+
+- [ ] 🔴 **Número de permiso COFEPRIS:** hoy dice `[número de permiso]` en el pie.
+- [ ] 🔴 **Aviso de privacidad:** el texto aparece en el pie y en el formulario, pero no enlaza a ningún documento.
+- [ ] 🟡 **Avisos médicos:** revisar con la doctora los textos de urgencias ("llama al 911") y el de Mi Control.
+
+## 5. Técnico
+
+- [ ] 🔴 **Control de versiones:** el proyecto no está en git. Inicializar el repositorio y subirlo a GitHub o similar.
+- [ ] 🔴 **Publicación:** elegir hosting (Vercel es lo más directo para Next.js), dominio (¿drakareniracheta.com?) y la variable `REVALIDATE_SECRET` (ver sección 0).
+- [ ] 🟡 **Imágenes:** se usan `<img>` simples. Pasar a `next/image` para optimizar tamaño y formato. El video de la historia pesa 1.1 MB.
+- [ ] 🟡 **SEO:** agregar `sitemap.xml`, `robots.txt` y datos estructurados de médico (schema.org `Physician`). La imagen para compartir en redes ya es la portada (820×756); lo ideal es una de 1200×630.
+- [ ] 🟡 **Medición:** analítica y registro de conversiones (clics en WhatsApp, citas agendadas, llamadas).
+- [ ] 🟢 **API lenta al despertar (Render):** valorar un plan de Render que no se duerma (ver sección 0).
+- [ ] 🟢 **Calidad de código:** agregar ESLint y pruebas básicas.
+- [ ] 🟢 **Accesibilidad:** pasar una auditoría (Lighthouse o axe): contraste, navegación con teclado, lectores de pantalla.

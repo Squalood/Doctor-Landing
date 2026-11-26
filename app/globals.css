@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =========================================================
+   Tokens de diseño (formato shadcn/ui)
+   La paleta es la del prototipo original de la landing.
+   ========================================================= */
+:root {
+  --radius: 1.5rem;
+
+  --background: #f7f7fc;
+  --foreground: #1b1d3a;
+  --card: #ffffff;
+  --card-foreground: #1b1d3a;
+  --popover: #ffffff;
+  --popover-foreground: #1b1d3a;
+
+  --primary: #6d4fd1; /* morado de la marca */
+  --primary-foreground: #ffffff;
+  --secondary: #f1eeff; /* tinte morado */
+  --secondary-foreground: #6d4fd1;
+  --muted: #f3f2fa;
+  --muted-foreground: #5d6079;
+  --accent: #f1eeff;
+  --accent-foreground: #1b1d3a;
+  --destructive: #b42318;
+  --border: #ecebf5;
+  --input: #ecebf5;
+  --ring: #6d4fd1;
+
+  /* colores propios de la marca */
+  --pink: #c23f76;
+  --pink-tint: #fdf0f5;
+  --pink-soft: #f4b3cf;
+  --success: #0f7a4a;
+  --success-bg: #e9f8f0;
+  --danger-ink: #7a1712;
+  --danger-bg: #fdeded;
+  --navy: #121a45;
+  --star: #fbbc05;
+  --shadow: rgba(70, 60, 160, 0.08);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #141127;
+  --foreground: #f3f0fa;
+  --card: #1e1a36;
+  --card-foreground: #f3f0fa;
+  --popover: #1e1a36;
+  --popover-foreground: #f3f0fa;
+  --primary: #b99af0;
+  --primary-foreground: #1b1233;
+  --secondary: #2a2346;
+  --secondary-foreground: #b99af0;
+  --muted: #28224a;
+  --muted-foreground: #bdb6d6;
+  --accent: #2a2346;
+  --accent-foreground: #f3f0fa;
+  --destructive: #ff8a80;
+  --border: #332d52;
+  --input: #332d52;
+  --ring: #b99af0;
+  --pink: #f28db5;
+  --pink-tint: #3a2236;
+  --success: #7fd9a4;
+  --success-bg: #173a29;
+  --danger-ink: #ffb4ab;
+  --danger-bg: #3a1a1a;
+  --shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-pink: var(--pink);
+  --color-pink-tint: var(--pink-tint);
+  --color-pink-soft: var(--pink-soft);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-bg: var(--danger-bg);
+  --color-navy: var(--navy);
+  --color-star: var(--star);
+
+  /* radios: control (xl 12) · elemento (2xl 16) · tarjeta (3xl 24) · píldora (full) */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+
+  /* escala tipográfica unificada */
+  --text-xs: 0.8125rem; /* 13 */
+  --text-xs--line-height: normal;
+  --text-sm: 0.875rem; /* 14 */
+  --text-sm--line-height: normal;
+  --text-md: 0.9375rem; /* 15 */
+  --text-md--line-height: normal;
+  --text-base: 1rem; /* 16 */
+  --text-base--line-height: normal;
+  --text-lg: 1.125rem; /* 18 */
+  --text-lg--line-height: normal;
+  --text-xl: 1.3125rem; /* 21 */
+  --text-xl--line-height: normal;
+  --text-2xl: 1.5rem; /* 24 */
+  --text-2xl--line-height: normal;
+  --text-3xl: 1.75rem; /* 28 */
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 1.9375rem; /* 31 */
+  --text-4xl--line-height: 1.05;
+  --text-5xl: 3.25rem; /* 52, títulos de portada en escritorio */
+  --text-5xl--line-height: 1.02;
+
+  /* sombras */
+  --shadow-soft: 0 4px 16px var(--shadow);
+  --shadow-card: 0 6px 24px var(--shadow);
+  --shadow-float: 0 10px 30px var(--shadow);
+  --shadow-hero: 0 14px 36px var(--shadow);
+
+  /* animaciones */
+  --animate-pop: pop 0.25s ease;
+  --animate-blink: blink 1s infinite;
+  --animate-story: story-fill 4.5s linear forwards;
+
+  @keyframes pop {
+    from { transform: translateY(6px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+  }
+  @keyframes story-fill {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  :root {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html {
+    height: 100%;
+    line-height: normal;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  body {
+    @apply min-h-full bg-background font-sans text-foreground antialiased;
+  }
+  /* franja del notch en iOS */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 40;
+    background: var(--card);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  button {
+    font-size: 16px; /* evita el zoom automático de iOS */
+  }
+}
+
+/* Opción "Letra grande" del menú Aa */
+html.big .app {
+  zoom: 1.14;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
