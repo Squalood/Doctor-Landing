@@ -54,6 +54,13 @@ const DEFAULT_DIAS_SEMANA = [2, 3, 4, 5]; // martes a viernes
 const DEFAULT_INICIO = 15 * 60;
 const DEFAULT_FIN = 20 * 60;
 
+/**
+ * Fotos locales de respaldo (public/img) por si la API no responde o no trae alguna.
+ * Poner en `false` solo para comprobar que las fotos llegan de la API.
+ */
+const USAR_RESPALDO_LOCAL = true;
+const local = (url: string): Foto | null => (USAR_RESPALDO_LOCAL ? { url, alt: null, focal: null } : null);
+
 export const DEFAULTS: Doctor = {
   nombre: "Dra. Ana Karen Ramírez Iracheta",
   ubicacion: "Ciudad Juárez",
@@ -61,12 +68,11 @@ export const DEFAULTS: Doctor = {
   precio: 1200,
   precioTxt: "$1,200",
   cedulaEsp: "15013903",
-  // Fotos locales de respaldo (public/img) por si la API no responde o no trae alguna.
-  avatar: "/img/avatar.jpg",
+  avatar: USAR_RESPALDO_LOCAL ? "/img/avatar.jpg" : null,
   fotos: {
-    portada: { url: "/img/portada.jpg", alt: null, focal: null },
-    doctora: { url: "/img/doctora.jpg", alt: null, focal: null },
-    procedimiento: { url: "/img/procedimiento.jpg", alt: null, focal: null },
+    portada: local("/img/portada.jpg"),
+    doctora: local("/img/doctora.jpg"),
+    procedimiento: local("/img/procedimiento.jpg"),
   },
   waNum: "526561100446",
   tel: "tel:+526561100446",
