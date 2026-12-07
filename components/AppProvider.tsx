@@ -59,7 +59,7 @@ type Ctx = {
   setHora: (i: number) => void;
   para: "mi" | "fam";
   setPara: (p: "mi" | "fam") => void;
-  form: { nombre: string; tel: string; motivo: string };
+  form: { nombre: string; tel: string; motivo: string; acepta: boolean };
   setForm: (f: Partial<Ctx["form"]>) => void;
   paginas: number;
   citaNueva: boolean;
@@ -142,7 +142,7 @@ export default function AppProvider({ children, doctor }: { children: ReactNode;
   const [dia, setDia] = useState(0);
   const [hora, setHora] = useState(Math.min(4, doctor.agenda.horas.length - 1));
   const [para, setPara] = useState<"mi" | "fam">("mi");
-  const [form, setFormState] = useState({ nombre: "", tel: "", motivo: "" });
+  const [form, setFormState] = useState({ nombre: "", tel: "", motivo: "", acepta: false });
   const setForm = useCallback((f: Partial<typeof form>) => setFormState((s) => ({ ...s, ...f })), []);
   const [paginas, setPaginas] = useState(0);
   const [citaNueva, setCitaNueva] = useState(false);

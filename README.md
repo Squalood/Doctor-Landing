@@ -1,0 +1,75 @@
+# Landing · Dra. Ana Karen Ramírez Iracheta
+
+Sitio de la nefróloga Dra. Ana Karen Ramírez Iracheta (Ciudad Juárez), dentro de la red Lymbika.
+Hecho con **Next.js 16** (App Router, TypeScript), **Tailwind CSS 4** y **shadcn/ui**.
+
+Lo que falta por hacer está en [PENDIENTES.md](PENDIENTES.md).
+
+## Requisitos
+
+- Node.js 22 o superior
+- npm
+
+## Instalar y correr
+
+```bash
+npm install
+npm run dev
+```
+
+Abre http://localhost:3000. Para verlo en el celular, usa la dirección "Network" que muestra la terminal (misma red Wi‑Fi).
+
+Otros comandos:
+
+```bash
+npm run build   # compilación de producción
+npm start       # sirve la compilación (después de build)
+```
+
+## De dónde salen los datos
+
+- **API de Lymbika (Strapi):** precio, horario de atención, WhatsApp, teléfono, cédula, nombre, ubicación, descripción, redes, reseñas y fotos de la doctora. Se consulta en [lib/doctor.ts](lib/doctor.ts).
+  - Las fotos son: portada (`mainImage`), `doctora.jpg` y `procedimiento.jpg` (se buscan por nombre en `gallery`) y el retrato (`image`).
+  - La página guarda la respuesta y la vuelve a pedir **cada hora**: un cambio en el CMS tarda hasta una hora en verse.
+- **Respaldo:** si la API no responde en 10 segundos, se usan los valores de `DEFAULTS` en [lib/doctor.ts](lib/doctor.ts) y las fotos locales de `public/img/`. Para comprobar que las fotos llegan de la API, se puede poner `USAR_RESPALDO_LOCAL = false` temporalmente.
+- **Contenido fijo:** textos, casos, servicios e historias están en [lib/data.ts](lib/data.ts).
+
+## Estructura
+
+```
+app/                 páginas (una carpeta por pantalla) y estilos globales
+  api/revalidate/    ruta para actualizar al guardar en el CMS (sin configurar todavía)
+components/
+  ui/                componentes de shadcn/ui adaptados a la marca
+  views/             cada pantalla (Inicio, Creatinina, Catéter, Agenda, Cita, Mensajes, Mi Atención, Mi Control)
+  shared.tsx         piezas comunes (encabezado, secciones, barra inferior, columnas de escritorio)
+  AppProvider.tsx    estado compartido entre pantallas
+lib/
+  doctor.ts          consulta a la API y datos de respaldo
+  data.ts            contenido fijo
+public/img/          imágenes locales (historias, logo y fotos de respaldo)
+```
+
+**Diseño:** los colores, tamaños de letra, radios y sombras están en [app/globals.css](app/globals.css). La base es móvil; desde 1024 px el contenido pasa a dos columnas.
+
+## Variables de entorno
+
+Ver [.env.example](.env.example).
+
+| Variable | Para qué | ¿Obligatoria? |
+|---|---|---|
+| `REVALIDATE_SECRET` | Contraseña de la ruta `/api/revalidate`, que actualiza el sitio en cuanto se guarda algo en el CMS. | No. Sin ella el sitio se actualiza solo cada hora. |
+
+## Cómo publicar
+
+Lo más directo es **Vercel**: importa el repositorio de GitHub y publica, sin configuración extra.
+
+Cada vez que publiques:
+
+1. **Despierta la API.** Está en Render y se apaga cuando nadie la usa; al despertar puede tardar 30–60 segundos, y si la landing no recibe respuesta en 10 usa los datos de respaldo. Abre esta dirección en el navegador y espera a que cargue:
+   https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=dra-ana-karen-ramirez-iracheta&populate=*
+2. **Publica.** En Vercel basta con subir los cambios a GitHub (`git push`); cada publicación empieza de cero.
+   Si compilas en tu computadora, **borra antes la carpeta `.next`**: ahí Next.js guarda respuestas viejas de la API y podrían colarse en la compilación.
+3. **Revisa el sitio publicado:** fotos, precio y horario de la agenda deben coincidir con el CMS.
+
+Opcional: para que los cambios del CMS se vean en segundos y no en una hora, configura `REVALIDATE_SECRET` y el webhook de Strapi (pasos en [PENDIENTES.md](PENDIENTES.md), sección Técnico).

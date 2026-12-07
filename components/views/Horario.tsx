@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../AppProvider";
 import { BarButton, BottomBar, DoctorAvatar, Page, Section, TopBar, TwoColumns } from "../shared";
 import { Button } from "../ui/button";
@@ -13,8 +13,19 @@ import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { CASOS, precioCaso } from "@/lib/data";
+import { validarCita, type CampoCita } from "@/lib/validacion";
 
 const fieldLabel = "flex flex-col items-stretch gap-1.5 text-sm leading-normal font-extrabold";
+
+/** Mensaje de error bajo un campo; fuera del <label> para que no forme parte de su nombre. */
+function ErrorCampo({ id, mensaje }: { id: string; mensaje?: string }) {
+  if (!mensaje) return null;
+  return (
+    <p id={id} className="text-sm font-bold text-destructive">
+      {mensaje}
+    </p>
+  );
+}
 
 export default function Horario() {
   const { doctor, caso, dia, hora, setDia, setHora, para, setPara, form, setForm, paginas, openCam, go, setCitaNueva } = useApp();
@@ -34,6 +45,31 @@ export default function Horario() {
       if (libre >= 0) setHora(libre);
     }
   }, [dia, hora, setHora, busy, horas]);
+
+  // validación: el error de un campo se muestra al salir de él o al intentar confirmar
+  const errores = validarCita(form);
+  const [tocados, setTocados] = useState<Set<CampoCita>>(new Set());
+  const [intento, setIntento] = useState(false);
+  const tocar = (campo: CampoCita) => setTocados((s) => (s.has(campo) ? s : new Set(s).add(campo)));
+  const error = (campo: CampoCita) => (intento || tocados.has(campo) ? errores[campo] : undefined);
+  const refs = {
+    nombre: useRef<HTMLInputElement>(null),
+    tel: useRef<HTMLInputElement>(null),
+    acepta: useRef<HTMLButtonElement>(null),
+  };
+
+  const confirmar = () => {
+    const primero = (["nombre", "tel", "acepta"] as const).find((campo) => errores[campo]);
+    if (primero) {
+      setIntento(true);
+      const el = refs[primero].current;
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      return;
+    }
+    setCitaNueva(true);
+    go("cita");
+  };
 
   return (
     <Page>
@@ -102,14 +138,42 @@ export default function Horario() {
         right={
           <>
           <Section className="flex flex-col gap-3">
-            <Label className={fieldLabel}>
-              Nombre del paciente
-              <Input autoComplete="name" placeholder="Nombre y apellido" value={form.nombre} onChange={(e) => setForm({ nombre: e.target.value })} />
-            </Label>
-            <Label className={fieldLabel}>
-              Tu WhatsApp
-              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="656 000 0000" value={form.tel} onChange={(e) => setForm({ tel: e.target.value })} />
-            </Label>
+            <div className="flex flex-col gap-1.5">
+              <Label className={fieldLabel}>
+                Nombre del paciente
+                <Input
+                  ref={refs.nombre}
+                  autoComplete="name"
+                  placeholder="Nombre y apellido"
+                  maxLength={80}
+                  value={form.nombre}
+                  onChange={(e) => setForm({ nombre: e.target.value })}
+                  onBlur={() => tocar("nombre")}
+                  aria-invalid={!!error("nombre")}
+                  aria-describedby={error("nombre") ? "error-nombre" : undefined}
+                />
+              </Label>
+              <ErrorCampo id="error-nombre" mensaje={error("nombre")} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label className={fieldLabel}>
+                Tu WhatsApp
+                <Input
+                  ref={refs.tel}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="656 000 0000"
+                  maxLength={20}
+                  value={form.tel}
+                  onChange={(e) => setForm({ tel: e.target.value })}
+                  onBlur={() => tocar("tel")}
+                  aria-invalid={!!error("tel")}
+                  aria-describedby={error("tel") ? "error-tel" : undefined}
+                />
+              </Label>
+              <ErrorCampo id="error-tel" mensaje={error("tel")} />
+            </div>
             <Label className={fieldLabel}>
               ¿Qué está pasando?
               <Textarea rows={2} value={form.motivo} onChange={(e) => setForm({ motivo: e.target.value })} />
@@ -117,20 +181,29 @@ export default function Horario() {
             <Button variant="outline" className="border-dashed" onClick={() => openCam("horario")}>
               {paginas ? `Estudios agregados · ${paginas} ${paginas === 1 ? "página" : "páginas"}` : "Agregar estudios (opcional)"}
             </Button>
-            <Label className="flex items-start gap-2.5 text-sm leading-[1.45] font-semibold text-muted-foreground">
-              <Checkbox defaultChecked />
-              <span>Autorizo que el equipo de la Dra. Ana Karen y Lymbika usen esta información para coordinar mi atención. Aviso de privacidad.</span>
-            </Label>
+            <div className="flex flex-col gap-1.5">
+              <Label className="flex items-start gap-2.5 text-sm leading-[1.45] font-semibold text-muted-foreground">
+                <Checkbox
+                  ref={refs.acepta}
+                  checked={form.acepta}
+                  onCheckedChange={(v) => {
+                    setForm({ acepta: v === true });
+                    tocar("acepta");
+                  }}
+                  aria-invalid={!!error("acepta")}
+                  aria-describedby={error("acepta") ? "error-acepta" : undefined}
+                />
+                <span>Autorizo que el equipo de la Dra. Ana Karen y Lymbika usen esta información para coordinar mi atención. Aviso de privacidad.</span>
+              </Label>
+              <ErrorCampo id="error-acepta" mensaje={error("acepta")} />
+            </div>
           </Section>
 
           <BottomBar>
             <BarButton
               title={`Confirmar ${dias[dia]?.largo} · ${horas[hora]}`}
               sub="Confirmación inmediata · pagas en consulta"
-              onClick={() => {
-                setCitaNueva(true);
-                go("cita");
-              }}
+              onClick={confirmar}
             />
           </BottomBar>
           </>

@@ -7,18 +7,7 @@ Marca cada punto con `[x]` cuando quede resuelto.
 
 ---
 
-## 0. Antes de publicar (urgente)
-
-- [ ] 🔴 **Despertar la API antes de compilar o publicar.** El servidor de Render se duerme; si tarda más de 10 segundos, la página usa los datos de respaldo (fotos locales, horario y precio de respaldo) hasta por 1 hora. Abrir antes en el navegador:
-  https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=dra-ana-karen-ramirez-iracheta&populate=*
-- [ ] 🔴 **Compilar desde cero:** borrar la carpeta `.next` antes de `npm run build`. Next.js guarda las respuestas de la API y puede publicar datos viejos (por ejemplo, sin las fotos nuevas del CMS).
-- [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): quedó escrita pero sin probar.** Para activarla:
-  1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-  2. Ponerlo como variable de entorno `REVALIDATE_SECRET` en el hosting. Ver [.env.example](.env.example); en local ya existe `.env.local` con uno de prueba, que no se sube a git.
-  3. En Strapi → Settings → Webhooks: URL `https://<dominio>/api/revalidate`, header `Authorization: Bearer <secreto>`, eventos de Entry y Media.
-  4. Probar: `curl -X POST https://<dominio>/api/revalidate -H "Authorization: Bearer <secreto>"` debe responder `"revalidated": true`.
-  Sin la variable, la ruta responde con error y el resto del sitio funciona igual (se actualiza solo cada hora).
-- [ ] 🟢 **Espera de la API:** valorar subir el límite de 10 a 60 segundos en [lib/doctor.ts](lib/doctor.ts) (`AbortSignal.timeout`), para que una API dormida no deje la página con datos de respaldo.
+Los pasos para instalar, correr y publicar el proyecto están en el [README](README.md).
 
 ## 1. Diseño y experiencia
 
@@ -68,7 +57,7 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 
 - [ ] 🔴 **Agendar cita.** "Confirmar" solo muestra la pantalla de cita; no se guarda nada. Opciones: enviar al enlace real de reserva (`clinic.scheduleLink`, en alyus.ai) o conectar con la agenda real de la doctora.
 - [ ] 🔴 **Horarios ocupados inventados.** Los días y horas salen del horario real, pero los "ocupados" son de ejemplo (`buildAgenda` en [lib/doctor.ts](lib/doctor.ts)); la API no informa citas tomadas.
-- [ ] 🔴 **Formulario sin validar:** nombre y WhatsApp aceptan cualquier cosa, y la casilla de consentimiento no se exige.
+- [x] **Formulario validado** (reglas en [lib/validacion.ts](lib/validacion.ts)): nombre y apellido; WhatsApp de 10 dígitos (acepta también +52, +52 1 y +1 de EE. UU.); la casilla de consentimiento empieza sin marcar y es obligatoria. Los errores salen bajo cada campo al salir de él o al pulsar "Confirmar", que lleva al primer campo con error. `normalizarWhatsApp` deja el número listo (por ejemplo `526561234567`) para cuando la cita se envíe de verdad.
 - [ ] 🟡 **Chat:** las respuestas del "equipo" son automáticas y ficticias. Conectarlo a WhatsApp Business o a un sistema de mensajes real, o reemplazarlo por un botón directo a WhatsApp.
 - [ ] 🟡 **Grabación de audio:** solo muestra un cronómetro; no graba (falta `MediaRecorder` y el envío).
 - [ ] 🟡 **Escaneo de estudios:** la cámara es una animación; no toma fotos ni las sube.
@@ -86,11 +75,20 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 
 ## 5. Técnico
 
-- [ ] 🔴 **Control de versiones:** el proyecto no está en git. Inicializar el repositorio y subirlo a GitHub o similar.
-- [ ] 🔴 **Publicación:** elegir hosting (Vercel es lo más directo para Next.js), dominio (¿drakareniracheta.com?) y la variable `REVALIDATE_SECRET` (ver sección 0).
+- [x] **Control de versiones:** el proyecto está en GitHub (https://github.com/Squalood/Doctor-Landing).
+- [ ] 🔴 **Publicación:** elegir hosting (Vercel es lo más directo para Next.js) y dominio (¿drakareniracheta.com?). Ver "Cómo publicar" en el [README](README.md).
+- [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): quedó escrita pero sin probar.** Sin configurarla, el sitio toma los cambios del CMS cada hora; con ella, en segundos. Para activarla:
+  1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+  2. Ponerlo como variable de entorno `REVALIDATE_SECRET` en el hosting. Ver [.env.example](.env.example); en local ya existe `.env.local` con uno de prueba, que no se sube a git.
+  3. En Strapi → Settings → Webhooks: URL `https://<dominio>/api/revalidate`, header `Authorization: Bearer <secreto>`, eventos de Entry y Media.
+  4. Probar: `curl -X POST https://<dominio>/api/revalidate -H "Authorization: Bearer <secreto>"` debe responder `"revalidated": true`.
+  Sin la variable, la ruta responde con error y el resto del sitio funciona igual.
 - [ ] 🟡 **Imágenes:** se usan `<img>` simples. Pasar a `next/image` para optimizar tamaño y formato. El video de la historia pesa 1.1 MB.
 - [ ] 🟡 **SEO:** agregar `sitemap.xml`, `robots.txt` y datos estructurados de médico (schema.org `Physician`). La imagen para compartir en redes ya es la portada (820×756); lo ideal es una de 1200×630.
 - [ ] 🟡 **Medición:** analítica y registro de conversiones (clics en WhatsApp, citas agendadas, llamadas).
-- [ ] 🟢 **API lenta al despertar (Render):** valorar un plan de Render que no se duerma (ver sección 0).
+- [ ] 🟢 **API lenta al despertar (Render).** Si la API tarda más de 10 segundos (al despertar puede tardar de 30 a 60), la página usa los datos de respaldo hasta la siguiente actualización: se pierden la reseña de pacientes y los enlaces a redes. Pospuesto porque el impacto es pequeño. Opciones:
+  - subir la espera de 10 a 60 segundos en [lib/doctor.ts](lib/doctor.ts) (`AbortSignal.timeout`);
+  - que una actualización fallida conserve la versión anterior en lugar de usar el respaldo;
+  - un servicio que visite la API cada 10 minutos para que no se duerma, o un plan de Render que no se apague.
 - [ ] 🟢 **Calidad de código:** agregar ESLint y pruebas básicas.
 - [ ] 🟢 **Accesibilidad:** pasar una auditoría (Lighthouse o axe): contraste, navegación con teclado, lectores de pantalla.
