@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
-import { IMG, type Story } from "@/lib/data";
+import type { Story } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -73,7 +73,7 @@ export default function StoryViewer({ stories, avatar, start, onClose, onCta, on
                   ref={videoRef}
                   key={`${pos.i}-${pos.f}`}
                   src={fr.video}
-                  poster={IMG.poster}
+                  poster={fr.poster}
                   autoPlay
                   muted={muted}
                   playsInline

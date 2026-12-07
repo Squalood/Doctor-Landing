@@ -8,7 +8,7 @@
 // Prueba manual:
 //   curl -X POST https://<dominio>/api/revalidate -H "Authorization: Bearer <REVALIDATE_SECRET>"
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { DOCTOR_CACHE_TAG, DOCTOR_SLUG } from "@/lib/doctor";
@@ -45,9 +45,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, revalidated: false, reason: `cambio de otro doctor (${slug})` });
   }
 
-  // Borra la copia guardada de la API y regenera todas las páginas (el layout consulta la API).
-  revalidateTag(DOCTOR_CACHE_TAG, { expire: 0 });
-  revalidatePath("/", "layout");
+  // Marca como viejos los datos de la API y las páginas que los usan (todas: el layout consulta la API).
+  // Con "max", la siguiente visita recibe todavía la versión guardada y la nueva se genera por detrás;
+  // si la API no responde, se conserva la versión anterior en lugar de mostrar un error.
+  // No usar { expire: 0 } ni revalidatePath: borran la versión guardada y, con la API caída, la página da error 500.
+  revalidateTag(DOCTOR_CACHE_TAG, "max");
 
   return NextResponse.json({ ok: true, revalidated: true, event: body.event ?? "manual", model: body.model ?? null, at: new Date().toISOString() });
 }

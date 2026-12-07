@@ -41,15 +41,11 @@ Ya vienen de la API: precio, horario de atención (días y horas de la agenda), 
   - portada (`mainImage`): portada de Inicio, cabecera de Creatinina, historia "1.ª consulta" e imagen al compartir en redes;
   - `doctora.jpg` y `procedimiento.jpg`: se buscan por nombre en `gallery`. Si cambian ese nombre en el CMS, actualizar `GALERIA` en [lib/doctor.ts](lib/doctor.ts);
   - retrato (`image`): avatares.
-- [x] **Respaldo local:** si la API no responde o falta alguna foto, se usan `portada.jpg`, `doctora.jpg`, `procedimiento.jpg` y `avatar.jpg` de `public/img/`. Si en el CMS cambian una foto, la copia local no se actualiza sola: reemplazarla también si se quiere que el respaldo coincida.
+- [x] **Respaldo local:** si la API no responde al compilar o falta alguna foto en el CMS, se usan las copias de `public/img/` (fotos de la doctora, miniaturas de historias, imagen y video de "¿Diabetes?"). Si en el CMS cambian una foto, la copia local no se actualiza sola: reemplazarla también si se quiere que el respaldo coincida.
 - [x] Borradas las fotos locales que ya no se usaban (`hero.jpg`, `doctora-escribiendo.jpg`).
-- [ ] 🟡 **Fotos que faltan de subir al CMS** (hoy solo están en `public/img/`). Lo ideal es un componente repetible de "historias" en Strapi (título, miniatura, cuadros con imagen, video o texto, botón y caso):
-  - `story-conocela.jpg`: miniatura circular de "Conócela" (200×200).
-  - `story-consulta.jpg`: miniatura circular de "1.ª consulta" (200×200).
-  - `doctora-mini.jpg`: miniatura circular de "Opiniones" (200×200).
-  - `video-poster.jpg`: miniatura de "¿Diabetes?" e imagen de espera del video (540×960).
-  - `video-diabetes.mp4` (1.1 MB): video de la historia "¿Diabetes?".
-  - `lymbika-iso.png` y `lymbika-iso-blanco.png`: logo de Lymbika. Es igual para todos los doctores, así que puede quedarse en el código.
+- [x] **Fotos de las historias en el CMS:** `story-conocela`, `story-consulta`, `doctora-mini`, `video-poster` y `video-diabetes.mp4` se buscan por nombre en `gallery` (`GALERIA` en [lib/doctor.ts](lib/doctor.ts)). Solo el logo de Lymbika sigue en `public/img/`, porque es igual para todos los doctores.
+  - [ ] 🟢 Limpiar la galería del CMS: `doctora.jpg` y `procedimiento.jpg` están subidas dos veces (se usa la primera) y `avatar.jpg` no se usa (el retrato sale del campo `image`).
+  - [ ] 🟢 A futuro: un componente repetible de "historias" en Strapi (título, miniatura, cuadros con imagen, video o texto, botón y caso), para editar las historias sin tocar el código.
 - [ ] 🟢 **Encuadre y texto alternativo en el CMS:** llenar `focalPoint` (la página ya lo usa para encuadrar la foto) y `alternativeText` en cada imagen.
 
 ## 3. Funciones que hoy son simuladas
@@ -79,7 +75,7 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 - [x] **Control de versiones:** el proyecto está en GitHub (https://github.com/Squalood/Doctor-Landing).
 - [x] **Publicación:** en Vercel (plan Hobby) con el dominio https://www.drakareniracheta.com; la dirección sin "www" redirige a esa. Cada `git push` a `main` publica. Ver "Cómo publicar" en el [README](README.md).
   - [ ] 🟢 En Vercel → Settings → Domains, cambiar la redirección de `drakareniracheta.com` de 307 (temporal) a 308 (permanente): Google la toma mejor.
-- [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): quedó escrita pero sin probar.** Sin configurarla, el sitio toma los cambios del CMS cada hora; con ella, en segundos. Para activarla:
+- [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): probada en local, falta configurarla en Vercel y Strapi.** Sin configurarla, el sitio toma los cambios del CMS cada hora; con ella, en segundos (la primera visita después de guardar todavía ve la versión anterior; la siguiente, la nueva). Para activarla:
   1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   2. Ponerlo como variable de entorno `REVALIDATE_SECRET` en el hosting. Ver [.env.example](.env.example); en local ya existe `.env.local` con uno de prueba, que no se sube a git.
   3. En Strapi → Settings → Webhooks: URL `https://<dominio>/api/revalidate`, header `Authorization: Bearer <secreto>`, eventos de Entry y Media.
@@ -94,9 +90,7 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 - [ ] 🟡 **Google Search Console:** dar de alta el dominio, enviar `https://www.drakareniracheta.com/sitemap.xml` y revisar los datos de médico con la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results). Lo tiene que hacer alguien con acceso al dominio (pide verificarlo con un registro DNS).
 - [ ] 🟢 **Vista previa en WhatsApp:** la imagen para redes pesa unos 650 KB y WhatsApp a veces no muestra imágenes grandes. Compartir el enlace en un chat y, si no sale la foto, reducirla.
 - [ ] 🟡 **Medición:** analítica y registro de conversiones (clics en WhatsApp, citas agendadas, llamadas).
-- [ ] 🟢 **API lenta al despertar (Render).** Si la API tarda más de 10 segundos (al despertar puede tardar de 30 a 60), la página usa los datos de respaldo hasta la siguiente actualización: se pierden la reseña de pacientes y los enlaces a redes. Pospuesto porque el impacto es pequeño. Opciones:
-  - subir la espera de 10 a 60 segundos en [lib/doctor.ts](lib/doctor.ts) (`AbortSignal.timeout`);
-  - que una actualización fallida conserve la versión anterior en lugar de usar el respaldo;
-  - un servicio que visite la API cada 10 minutos para que no se duerma, o un plan de Render que no se apague.
+- [x] **API lenta al despertar (Render)** ([lib/doctor.ts](lib/doctor.ts)): la espera subió de 10 a 60 segundos, y si una actualización falla en el sitio publicado se conserva la última versión buena (antes se publicaban los datos de respaldo durante una hora). El respaldo solo se usa al compilar o en local. Probado con la API caída: la página sigue respondiendo con los datos de la API.
+  - [ ] 🟢 Opcional: un servicio que visite la API cada 10 minutos para que no se duerma, o un plan de Render que no se apague. Ya no es necesario para la landing; ayudaría a otras páginas que usen la API.
 - [ ] 🟢 **Calidad de código:** agregar ESLint y pruebas básicas.
 - [ ] 🟢 **Accesibilidad:** pasar una auditoría (Lighthouse o axe): contraste, navegación con teclado, lectores de pantalla.

@@ -4,15 +4,10 @@
 import type { Doctor } from "./doctor";
 
 /**
- * Archivos locales que todavía no vienen de la API.
- * Las fotos de la doctora (portada, doctora, procedimiento, retrato) se toman del CMS: ver `doctor.fotos`.
+ * Archivos locales que no vienen de la API: el logo de Lymbika, igual para todos los doctores.
+ * Las fotos y el video de las historias se toman del CMS: ver `doctor.fotos` y GALERIA en ./doctor.ts.
  */
 export const IMG = {
-  fdoc: "/img/story-conocela.jpg", // miniatura historia "Conócela"
-  fwrit: "/img/story-consulta.jpg", // miniatura historia "1.ª consulta"
-  fclip: "/img/doctora-mini.jpg", // miniatura historia "Opiniones"
-  poster: "/img/video-poster.jpg", // miniatura y portada del video "¿Diabetes?"
-  video: "/img/video-diabetes.mp4",
   iso: "/img/lymbika-iso.png", // logo Lymbika
   isoBlanco: "/img/lymbika-iso-blanco.png", // logo Lymbika (modo oscuro)
 } as const;
@@ -140,7 +135,7 @@ export const CASOS: Caso[] = [
   },
 ];
 
-export type StoryFrame = { img?: string; cap?: string; text?: string; video?: string };
+export type StoryFrame = { img?: string; cap?: string; text?: string; video?: string; poster?: string };
 export type Story = { t: string; img: string | null; frames: StoryFrame[]; cta: string; caso: number };
 
 /** Cuadro con foto del CMS; si la foto no está disponible, se muestra solo el texto. */
@@ -153,10 +148,11 @@ export function buildStories(d: Doctor): Story[] {
   const doctora = d.fotos.doctora?.url;
   const proc = d.fotos.procedimiento?.url;
   const portada = d.fotos.portada?.url;
+  const { storyConocela, storyConsulta, doctoraMini, videoPoster, video } = d.fotos;
   return [
     {
       t: "Conócela",
-      img: IMG.fdoc,
+      img: storyConocela?.url ?? doctora ?? null,
       frames: [
         fotoFrame(doctora, "Soy la Dra. Ana Karen, nefróloga."),
         { text: "Me formé en el CMN del Noroeste: primer lugar de mi generación." },
@@ -165,7 +161,14 @@ export function buildStories(d: Doctor): Story[] {
       cta: "Agendar valoración",
       caso: 0,
     },
-    { t: "¿Diabetes?", img: IMG.poster, frames: [{ video: IMG.video }], cta: "Agendar revisión", caso: 1 },
+    {
+      t: "¿Diabetes?",
+      img: videoPoster?.url ?? null,
+      // sin video, la historia muestra su mensaje en texto
+      frames: [video ? { video: video.url, poster: videoPoster?.url } : { text: CASOS[1].ella }],
+      cta: "Agendar revisión",
+      caso: 1,
+    },
     {
       t: "Diálisis",
       img: proc ?? null,
@@ -179,7 +182,7 @@ export function buildStories(d: Doctor): Story[] {
     },
     {
       t: "1.ª consulta",
-      img: IMG.fwrit,
+      img: storyConsulta?.url ?? portada ?? null,
       frames: [
         fotoFrame(portada, "30 minutos, sin prisa."),
         { text: "Te explica en qué etapa están tus riñones." },
@@ -190,7 +193,7 @@ export function buildStories(d: Doctor): Story[] {
     },
     {
       t: "Opiniones",
-      img: IMG.fclip,
+      img: doctoraMini?.url ?? d.avatar,
       frames: [
         { text: "5.0 en Google · 10 opiniones." },
         { text: "“Excelente nefróloga. Muy profesional, dedicada y con un trato humano excepcional.”" },

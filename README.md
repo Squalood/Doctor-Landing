@@ -29,9 +29,11 @@ npm start       # sirve la compilación (después de build)
 ## De dónde salen los datos
 
 - **API de Lymbika (Strapi):** precio, horario de atención, WhatsApp, teléfono, cédula, nombre, ubicación, descripción, redes, reseñas y fotos de la doctora. Se consulta en [lib/doctor.ts](lib/doctor.ts).
-  - Las fotos son: portada (`mainImage`), `doctora.jpg` y `procedimiento.jpg` (se buscan por nombre en `gallery`) y el retrato (`image`).
+  - Las fotos son: portada (`mainImage`), el retrato (`image`) y, buscadas por nombre en `gallery`, `doctora`, `procedimiento`, las miniaturas de las historias y el video de "¿Diabetes?" (lista en `GALERIA`, [lib/doctor.ts](lib/doctor.ts)).
   - La página guarda la respuesta y la vuelve a pedir **cada hora**: un cambio en el CMS tarda hasta una hora en verse.
-- **Respaldo:** si la API no responde en 10 segundos, se usan los valores de `DEFAULTS` en [lib/doctor.ts](lib/doctor.ts) y las fotos locales de `public/img/`. Para comprobar que las fotos llegan de la API, se puede poner `USAR_RESPALDO_LOCAL = false` temporalmente.
+- **Si la API no responde** (espera hasta 60 segundos):
+  - en el sitio publicado se sigue mostrando la última versión buena y se reintenta en la siguiente visita;
+  - al compilar o en local se usan los valores de `DEFAULTS` en [lib/doctor.ts](lib/doctor.ts) y las fotos locales de `public/img/`. Para comprobar que las fotos llegan de la API, se puede poner `USAR_RESPALDO_LOCAL = false` temporalmente.
 - **Contenido fijo:** textos, casos, servicios e historias están en [lib/data.ts](lib/data.ts).
 
 ## Estructura
@@ -51,7 +53,7 @@ lib/
   data.ts            contenido fijo
   sitio.ts           dirección del sitio, consultorio y metadata de cada página (SEO)
   validacion.ts      reglas del formulario de cita
-public/img/          imágenes locales (historias, logo y fotos de respaldo)
+public/img/          logo de Lymbika y copias de respaldo de las fotos del CMS
 ```
 
 **Diseño:** los colores, tamaños de letra, radios y sombras están en [app/globals.css](app/globals.css). La base es móvil; desde 1024 px el contenido pasa a dos columnas.
@@ -71,7 +73,7 @@ Si cambia el dominio, actualiza `SITE_URL` en [lib/sitio.ts](lib/sitio.ts).
 
 Cada vez que publiques:
 
-1. **Despierta la API.** Está en Render y se apaga cuando nadie la usa; al despertar puede tardar 30–60 segundos, y si la landing no recibe respuesta en 10 usa los datos de respaldo. Abre esta dirección en el navegador y espera a que cargue:
+1. **Despierta la API.** Está en Render y se apaga cuando nadie la usa; al despertar puede tardar 30–60 segundos, y si la compilación no recibe respuesta en 60 publica los datos de respaldo hasta la siguiente actualización. Abre esta dirección en el navegador y espera a que cargue:
    https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=dra-ana-karen-ramirez-iracheta&populate=*
 2. **Publica.** En Vercel basta con subir los cambios a GitHub (`git push`); cada publicación empieza de cero.
    Si compilas en tu computadora, **borra antes la carpeta `.next`**: ahí Next.js guarda respuestas viejas de la API y podrían colarse en la compilación.

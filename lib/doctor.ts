@@ -1,6 +1,7 @@
 // Datos dinámicos de la doctora desde la API de Lymbika (Strapi).
-// Se consultan en el servidor y se cachean 1 hora (ISR). Si la API falla o tarda,
-// se usan los valores de respaldo (DEFAULTS) para que la página nunca se rompa.
+// Se consultan en el servidor y se cachean 1 hora (ISR). Si la API falla o tarda:
+// - en el sitio publicado se conserva la última versión buena (ver getDoctor);
+// - al compilar o en local se usan los valores de respaldo (DEFAULTS) para que la página nunca se rompa.
 
 export const DOCTOR_SLUG = "dra-ana-karen-ramirez-iracheta";
 const API_URL = `https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=${DOCTOR_SLUG}&populate=*`;
@@ -15,8 +16,20 @@ export type Agenda = { dias: AgendaDia[]; horas: string[]; busy: number[][] };
 /** Imagen del CMS. `focal` es el encuadre (object-position) si el CMS define un punto focal. */
 export type Foto = { url: string; alt: string | null; focal: string | null };
 
-/** Nombres de archivo que la landing busca en la galería del CMS. */
-const GALERIA = { doctora: "doctora", procedimiento: "procedimiento" } as const;
+/**
+ * Archivos que la landing busca por nombre en la galería del CMS (sin extensión ni mayúsculas).
+ * Si cambian un nombre en el CMS, actualizarlo aquí. Si hay dos con el mismo nombre, se usa el primero.
+ */
+const GALERIA = {
+  doctora: "doctora", // historia "Conócela" y foto de la doctora
+  procedimiento: "procedimiento", // historias "Conócela" y "Diálisis"
+  storyConocela: "story-conocela", // miniatura de "Conócela" (200×200)
+  storyConsulta: "story-consulta", // miniatura de "1.ª consulta" (200×200)
+  doctoraMini: "doctora-mini", // miniatura de "Opiniones" (200×200)
+  videoPoster: "video-poster", // miniatura de "¿Diabetes?" e imagen de espera del video (540×960)
+  video: "video-diabetes", // video de la historia "¿Diabetes?"
+} as const;
+type ArchivoGaleria = keyof typeof GALERIA;
 
 export type Doctor = {
   nombre: string;
@@ -26,11 +39,8 @@ export type Doctor = {
   precioTxt: string; // "$1,200"
   cedulaEsp: string | null;
   avatar: string | null; // foto de perfil (miniatura); sin foto se muestran las iniciales
-  fotos: {
-    portada: Foto | null; // mainImage
-    doctora: Foto | null; // galería: doctora.jpg
-    procedimiento: Foto | null; // galería: procedimiento.jpg
-  };
+  /** portada = mainImage; el resto, de la galería (ver GALERIA). `video` es el .mp4 de "¿Diabetes?". */
+  fotos: Record<"portada" | ArchivoGaleria, Foto | null>;
   waNum: string; // solo dígitos, p. ej. 526561100446
   tel: string; // href "tel:+52..."
   web: string | null;
@@ -55,7 +65,7 @@ const DEFAULT_INICIO = 15 * 60;
 const DEFAULT_FIN = 20 * 60;
 
 /**
- * Fotos locales de respaldo (public/img) por si la API no responde o no trae alguna.
+ * Fotos locales de respaldo (public/img) para cuando la API no responde al compilar o no trae alguna.
  * Poner en `false` solo para comprobar que las fotos llegan de la API.
  */
 const USAR_RESPALDO_LOCAL = true;
@@ -73,6 +83,11 @@ export const DEFAULTS: Doctor = {
     portada: local("/img/portada.jpg"),
     doctora: local("/img/doctora.jpg"),
     procedimiento: local("/img/procedimiento.jpg"),
+    storyConocela: local("/img/story-conocela.jpg"),
+    storyConsulta: local("/img/story-consulta.jpg"),
+    doctoraMini: local("/img/doctora-mini.jpg"),
+    videoPoster: local("/img/video-poster.jpg"),
+    video: local("/img/video-diabetes.mp4"),
   },
   waNum: "526561100446",
   tel: "tel:+526561100446",
@@ -87,11 +102,26 @@ export const DEFAULTS: Doctor = {
 };
 
 /* ---------- consulta a la API ---------- */
+/**
+ * Espera máxima a la API. Render apaga el servidor cuando nadie lo usa y al despertar tarda
+ * de 30 a 60 segundos. En el sitio publicado no hace esperar a nadie: los visitantes ven la versión
+ * guardada mientras la nueva se genera por detrás.
+ */
+const API_TIMEOUT_MS = 60_000;
+
+/**
+ * Si la API falla en el sitio publicado, conviene lanzar el error: Next.js sigue mostrando la última
+ * versión buena y reintenta en la siguiente visita. Al compilar (y en local) no hay versión anterior,
+ * así que ahí se usa el respaldo para que la publicación no falle.
+ */
+const CONSERVAR_VERSION_ANTERIOR =
+  process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build";
+
 export async function getDoctor(): Promise<Doctor> {
   try {
     const res = await fetch(API_URL, {
       next: { revalidate: REVALIDATE_SECONDS, tags: [DOCTOR_CACHE_TAG] },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -99,7 +129,12 @@ export async function getDoctor(): Promise<Doctor> {
     if (!d) throw new Error("Doctor no encontrado");
     return normalize(d);
   } catch (err) {
-    console.warn("[doctor] usando datos de respaldo:", (err as Error).message);
+    const motivo = (err as Error).message;
+    if (CONSERVAR_VERSION_ANTERIOR) {
+      console.warn("[doctor] la API no respondió; se conserva la versión anterior:", motivo);
+      throw err;
+    }
+    console.warn("[doctor] usando datos de respaldo:", motivo);
     return { ...DEFAULTS, agenda: buildAgenda(DEFAULT_DIAS_SEMANA, DEFAULT_INICIO, DEFAULT_FIN) };
   }
 }
@@ -125,11 +160,10 @@ function normalize(d: any): Doctor {
 
   const galeria: any[] = Array.isArray(d.gallery) ? d.gallery : [];
   const deGaleria = (nombre: string) => foto(galeria.find((g) => baseName(g?.name) === nombre));
-  const fotos = {
-    portada: foto(d.mainImage) ?? DEFAULTS.fotos.portada,
-    doctora: deGaleria(GALERIA.doctora) ?? DEFAULTS.fotos.doctora,
-    procedimiento: deGaleria(GALERIA.procedimiento) ?? DEFAULTS.fotos.procedimiento,
-  };
+  const fotos = { portada: foto(d.mainImage) ?? DEFAULTS.fotos.portada } as Doctor["fotos"];
+  for (const clave of Object.keys(GALERIA) as ArchivoGaleria[]) {
+    fotos[clave] = deGaleria(GALERIA[clave]) ?? DEFAULTS.fotos[clave];
+  }
 
   const cedula = str(d.credentials)?.match(/\d{6,}/)?.[0] ?? DEFAULTS.cedulaEsp;
 
