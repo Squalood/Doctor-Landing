@@ -39,6 +39,8 @@ npm start       # sirve la compilación (después de build)
 ```
 app/                 páginas (una carpeta por pantalla) y estilos globales
   api/revalidate/    ruta para actualizar al guardar en el CMS (sin configurar todavía)
+  sitemap.ts, robots.ts, opengraph-image.tsx   SEO e imagen para compartir en redes
+assets/fonts/        tipografía de la marca para la imagen de redes
 components/
   ui/                componentes de shadcn/ui adaptados a la marca
   views/             cada pantalla (Inicio, Creatinina, Catéter, Agenda, Cita, Mensajes, Mi Atención, Mi Control)
@@ -47,6 +49,8 @@ components/
 lib/
   doctor.ts          consulta a la API y datos de respaldo
   data.ts            contenido fijo
+  sitio.ts           dirección del sitio, consultorio y metadata de cada página (SEO)
+  validacion.ts      reglas del formulario de cita
 public/img/          imágenes locales (historias, logo y fotos de respaldo)
 ```
 
@@ -62,7 +66,8 @@ Ver [.env.example](.env.example).
 
 ## Cómo publicar
 
-Lo más directo es **Vercel**: importa el repositorio de GitHub y publica, sin configuración extra.
+El sitio está en **Vercel** (https://www.drakareniracheta.com), conectado al repositorio de GitHub: cada `git push` a `main` publica una versión nueva.
+Si cambia el dominio, actualiza `SITE_URL` en [lib/sitio.ts](lib/sitio.ts).
 
 Cada vez que publiques:
 

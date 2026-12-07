@@ -77,7 +77,8 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 ## 5. Técnico
 
 - [x] **Control de versiones:** el proyecto está en GitHub (https://github.com/Squalood/Doctor-Landing).
-- [ ] 🔴 **Publicación:** elegir hosting (Vercel es lo más directo para Next.js) y dominio (¿drakareniracheta.com?). Ver "Cómo publicar" en el [README](README.md).
+- [x] **Publicación:** en Vercel (plan Hobby) con el dominio https://www.drakareniracheta.com; la dirección sin "www" redirige a esa. Cada `git push` a `main` publica. Ver "Cómo publicar" en el [README](README.md).
+  - [ ] 🟢 En Vercel → Settings → Domains, cambiar la redirección de `drakareniracheta.com` de 307 (temporal) a 308 (permanente): Google la toma mejor.
 - [ ] 🟡 **Ruta de actualización al guardar en el CMS (`/api/revalidate`): quedó escrita pero sin probar.** Sin configurarla, el sitio toma los cambios del CMS cada hora; con ella, en segundos. Para activarla:
   1. Generar un secreto: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   2. Ponerlo como variable de entorno `REVALIDATE_SECRET` en el hosting. Ver [.env.example](.env.example); en local ya existe `.env.local` con uno de prueba, que no se sube a git.
@@ -85,7 +86,13 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
   4. Probar: `curl -X POST https://<dominio>/api/revalidate -H "Authorization: Bearer <secreto>"` debe responder `"revalidated": true`.
   Sin la variable, la ruta responde con error y el resto del sitio funciona igual.
 - [ ] 🟡 **Imágenes:** se usan `<img>` simples. Pasar a `next/image` para optimizar tamaño y formato. El video de la historia pesa 1.1 MB.
-- [ ] 🟡 **SEO:** agregar `sitemap.xml`, `robots.txt` y datos estructurados de médico (schema.org `Physician`). La imagen para compartir en redes ya es la portada (820×756); lo ideal es una de 1200×630.
+- [x] **SEO** (dirección del sitio y consultorio en [lib/sitio.ts](lib/sitio.ts)):
+  - `sitemap.xml` y `robots.txt` ([app/sitemap.ts](app/sitemap.ts), [app/robots.ts](app/robots.ts)): Inicio, Creatinina, Catéter y Agenda.
+  - Título, descripción y enlace canónico propios en Creatinina, Catéter y Agenda. Cita, Mensajes, Mi Atención y Mi Control llevan "noindex" porque muestran datos de ejemplo.
+  - Datos estructurados de médico (schema.org `Physician`) en Inicio ([app/page.tsx](app/page.tsx)): nombre, especialidad, teléfono, consultorio, cédula, precio y redes. Falta agregar el horario y la calificación de Google cuando estén confirmados (sección 2).
+  - Imagen para redes de 1200×630 generada con la portada del CMS ([app/opengraph-image.tsx](app/opengraph-image.tsx)).
+- [ ] 🟡 **Google Search Console:** dar de alta el dominio, enviar `https://www.drakareniracheta.com/sitemap.xml` y revisar los datos de médico con la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results). Lo tiene que hacer alguien con acceso al dominio (pide verificarlo con un registro DNS).
+- [ ] 🟢 **Vista previa en WhatsApp:** la imagen para redes pesa unos 650 KB y WhatsApp a veces no muestra imágenes grandes. Compartir el enlace en un chat y, si no sale la foto, reducirla.
 - [ ] 🟡 **Medición:** analítica y registro de conversiones (clics en WhatsApp, citas agendadas, llamadas).
 - [ ] 🟢 **API lenta al despertar (Render).** Si la API tarda más de 10 segundos (al despertar puede tardar de 30 a 60), la página usa los datos de respaldo hasta la siguiente actualización: se pierden la reseña de pacientes y los enlaces a redes. Pospuesto porque el impacto es pequeño. Opciones:
   - subir la espera de 10 a 60 segundos en [lib/doctor.ts](lib/doctor.ts) (`AbortSignal.timeout`);
