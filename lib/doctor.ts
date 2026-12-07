@@ -142,8 +142,8 @@ function normalize(d: any): Doctor {
   const fin = parseHora(str(d.closedAvailability)) ?? DEFAULT_FIN;
 
   return {
-    nombre: str(d.doctorName) ?? DEFAULTS.nombre,
-    ubicacion: str(d.location) ?? DEFAULTS.ubicacion,
+    nombre: corregirOrtografia(str(d.doctorName) ?? DEFAULTS.nombre),
+    ubicacion: corregirOrtografia(str(d.location) ?? DEFAULTS.ubicacion),
     bio: str(d.about) ?? DEFAULTS.bio,
     precio,
     precioTxt: formatPrecio(precio),
@@ -164,6 +164,21 @@ function normalize(d: any): Doctor {
 }
 
 /* ---------- utilidades ---------- */
+/**
+ * Corrige la ortografía de textos del CMS que llegan sin acentos ("Ramirez", "Juarez")
+ * o sin punto en el título ("Dra Ana"). Solo cambia estas palabras completas, así que
+ * no hace nada si el CMS ya trae el texto correcto. Lo ideal es corregirlo en el CMS.
+ */
+const ORTOGRAFIA: [RegExp, string][] = [
+  [/\b(Dra|Dr)(?=\s)/g, "$1."],
+  [/\bRamirez\b/g, "Ramírez"],
+  [/\bJuarez\b/g, "Juárez"],
+];
+
+function corregirOrtografia(texto: string) {
+  return ORTOGRAFIA.reduce((t, [patron, reemplazo]) => t.replace(patron, reemplazo), texto);
+}
+
 /** Convierte un archivo de Strapi en Foto (o null si no hay). */
 function foto(m: any): Foto | null {
   if (!m || typeof m.url !== "string") return null;

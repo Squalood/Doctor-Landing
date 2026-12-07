@@ -24,7 +24,8 @@ Los pasos para instalar, correr y publicar el proyecto están en el [README](REA
 
 Ya vienen de la API: precio, horario de atención (días y horas de la agenda), WhatsApp, teléfono, cédula, nombre, ubicación, descripción, web, Instagram, Facebook, reseñas y el enlace al perfil en lymbika.com.
 
-- [ ] 🔴 **Nombre y ciudad sin acentos:** la API manda "Dra Ana Karen Ramirez Iracheta" y "Ciudad Juarez, Chih.". Debe decir "Dra. Ana Karen Ramírez Iracheta" y "Ciudad Juárez, Chih.". Se ve en la portada, el pase de cita y el título de la pestaña.
+- [x] **Nombre y ciudad sin acentos:** la API manda "Dra Ana Karen Ramirez Iracheta" y "Ciudad Juarez, Chih.". La página ya los corrige (`corregirOrtografia` en [lib/doctor.ts](lib/doctor.ts)) a "Dra. Ana Karen Ramírez Iracheta" y "Ciudad Juárez, Chih.".
+  - [ ] 🟢 Corregirlos también en el CMS: Lymbika los muestra en otros lugares (por ejemplo, su perfil en lymbika.com). Si el CMS cambia el nombre a otra palabra sin acento, agregarla a `ORTOGRAFIA`.
 - [ ] 🔴 **Idiomas:** `languagesSpoken` dice solo "Español", pero la landing dice "Atiende en inglés", tiene la opción "English · WhatsApp" y una pregunta frecuente que lo confirma. Confirmar con la doctora y corregir el que esté mal.
 - [ ] 🟡 **Duración de la consulta:** la landing dice 30 minutos y `service_rates` dice 60.
 - [ ] 🟡 **Horario:** la clínica dice "Lunes a Viernes 14:00–20:00" y el perfil "Martes a Viernes 15:00–20:00". La agenda usa el del perfil.
