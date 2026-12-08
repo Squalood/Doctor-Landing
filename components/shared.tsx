@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import { CheckIcon, ChevronLeftIcon } from "lucide-react";
-import { CASOS, IMG, waCaso } from "@/lib/data";
+import { IMG, waCaso } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { useApp } from "./AppProvider";
 import { WhatsAppIcon } from "./icons";
@@ -136,7 +136,7 @@ export function WaSquare() {
   const { caso, doctor } = useApp();
   return (
     <Button asChild variant="whatsapp" size="square">
-      <a href={waCaso(doctor, CASOS[caso])} target="_blank" rel="noopener" aria-label="Escribir al asistente de la doctora por WhatsApp">
+      <a href={waCaso(doctor, doctor.casos[caso] ?? doctor.casos[0])} target="_blank" rel="noopener" aria-label="Escribir al asistente de la doctora por WhatsApp">
         <WhatsAppIcon />
       </a>
     </Button>

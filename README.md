@@ -34,7 +34,9 @@ npm start       # sirve la compilación (después de build)
 - **Si la API no responde** (espera hasta 60 segundos):
   - en el sitio publicado se sigue mostrando la última versión buena y se reintenta en la siguiente visita;
   - al compilar o en local se usan los valores de `DEFAULTS` en [lib/doctor.ts](lib/doctor.ts) y las fotos locales de `public/img/`. Para comprobar que las fotos llegan de la API, se puede poner `USAR_RESPALDO_LOCAL = false` temporalmente.
-- **Contenido fijo:** textos, casos, servicios e historias están en [lib/data.ts](lib/data.ts).
+- **Contenido editable (CMS):** casos, historias, servicios, preguntas, consultorio y calificación de Google vienen de los campos `landing*` del doctor; los avisos legales (COFEPRIS, privacidad), de `site-config`. Se convierten en [lib/contenido.ts](lib/contenido.ts), que también guarda el texto original como respaldo para lo que el CMS no tenga.
+- **Contenido fijo:** el resto de los textos (pasos, beneficios, Mi Control…) está en [lib/data.ts](lib/data.ts) y en cada pantalla.
+- **Probar contra el Strapi local:** `LYMBIKA_API_URL=http://localhost:1337` en `.env.local` (ver [.env.example](.env.example)).
 
 ## Estructura
 

@@ -26,7 +26,7 @@ function datosMedico(d: Doctor) {
     priceRange: d.precioTxt,
     address: {
       "@type": "PostalAddress",
-      streetAddress: `${CONSULTORIO.hospital}, ${CONSULTORIO.nombre}`,
+      streetAddress: `${d.landing.hospital}, ${d.landing.consultorio}`,
       addressLocality: CONSULTORIO.ciudad,
       addressRegion: CONSULTORIO.estado,
       addressCountry: CONSULTORIO.pais,

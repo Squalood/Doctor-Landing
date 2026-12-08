@@ -20,11 +20,6 @@ const TE_LLEVAS = [
   "Guía de alimentación para tu etapa",
   "Dudas por WhatsApp la semana siguiente",
 ];
-const FAQ = [
-  ["¿Necesito que otro médico me envíe?", "No. Puedes agendar directo. Si tienes referencia, tráela."],
-  ["¿Cuánto dura la consulta?", "Media hora, sin prisas."],
-  ["¿Atiende en inglés?", "Sí, la consulta y las dudas por WhatsApp."],
-];
 
 export default function Creatinina() {
   const { doctor, go, openCam } = useApp();
@@ -70,7 +65,7 @@ export default function Creatinina() {
         <Card>
           <div className="flex items-baseline justify-between">
             <b className="text-4xl">{doctor.precioTxt}</b>
-            <span className="font-bold text-muted-foreground">30 min · Consultorio 631</span>
+            <span className="font-bold text-muted-foreground">30 min · {doctor.landing.consultorio}</span>
           </div>
           <Button variant="outline" className="mt-3 w-full border-dashed" onClick={() => openCam("horario")}>
             Sube tus análisis y llegan listos a tu cita
@@ -82,7 +77,7 @@ export default function Creatinina() {
       <Section>
         <SectionTitle>Lo que más preguntan</SectionTitle>
         <div className="flex flex-col gap-2">
-          {FAQ.map(([q, a]) => (
+          {doctor.preguntas.map(([q, a]) => (
             <Faq key={q} q={q} a={a} />
           ))}
         </div>

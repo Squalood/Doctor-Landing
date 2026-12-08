@@ -5,7 +5,7 @@ import { CameraIcon, MicIcon, PhoneIcon, PlayIcon } from "lucide-react";
 import { useApp, type ChatAct, type ChatBtn, type Msg } from "../AppProvider";
 import { DoctorAvatar, KeyValue, Page, TopBar } from "../shared";
 import { Button } from "../ui/button";
-import { CASOS, secs } from "@/lib/data";
+import { secs } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const WAVE = [8, 14, 20, 12, 24, 18, 10, 22, 26, 16, 12, 20, 28, 18, 10, 14, 22, 16, 8, 12, 18, 24];
@@ -95,7 +95,7 @@ export default function Mensajes() {
     const s = Math.max(4, Math.floor((Date.now() - rec.t0) / 1000));
     setRec(null);
     add({ kind: "audio", secs: s });
-    const c = CASOS[caso];
+    const c = doctor.casos[caso] ?? doctor.casos[0];
     setTimeout(
       () =>
         add({
@@ -117,7 +117,7 @@ export default function Mensajes() {
       );
     } else if (q === "donde") {
       me("¿Dónde es?");
-      team("En el Consultorio 631 del Hospital Star Médica, Av. Paseo de la Victoria 4370. Hay estacionamiento y elevador.", [{ t: "Agendar", act: "agendar" }]);
+      team(`En el ${doctor.landing.consultorio} del ${doctor.landing.hospital}, Av. Paseo de la Victoria 4370. Hay estacionamiento y elevador.`, [{ t: "Agendar", act: "agendar" }]);
     } else if (q === "urgente") {
       me("Es urgente");
       add({ kind: "urgent" });
@@ -203,6 +203,7 @@ export default function Mensajes() {
 }
 
 function Bubble({ m, onAct }: { m: Msg; onAct: (a: ChatAct, id?: number) => void }) {
+  const { doctor } = useApp();
   switch (m.kind) {
     case "sys":
       return (
@@ -275,7 +276,7 @@ function Bubble({ m, onAct }: { m: Msg; onAct: (a: ChatAct, id?: number) => void
     case "urgent":
       return (
         <div className={cn(bubble, "max-w-full self-stretch bg-danger-bg font-bold text-danger-ink")}>
-          Si hay falta de aire, no orina en 24 horas, confusión o dolor de pecho, no esperes: llama al 911 o acude a urgencias.
+          {doctor.landing.urgencias}
           <div className="mt-2.5">
             <Button asChild size="sm" variant="destructive">
               <a href="tel:911">Llamar al 911</a>

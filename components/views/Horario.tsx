@@ -12,7 +12,7 @@ import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
-import { CASOS, precioCaso } from "@/lib/data";
+import { precioCaso } from "@/lib/data";
 import { validarCita, type CampoCita } from "@/lib/validacion";
 
 const fieldLabel = "flex flex-col items-stretch gap-1.5 text-sm leading-normal font-extrabold";
@@ -29,7 +29,7 @@ function ErrorCampo({ id, mensaje }: { id: string; mensaje?: string }) {
 
 export default function Horario() {
   const { doctor, caso, dia, hora, setDia, setHora, para, setPara, form, setForm, paginas, openCam, go, setCitaNueva } = useApp();
-  const c = CASOS[caso];
+  const c = doctor.casos[caso] ?? doctor.casos[0];
   const { dias, horas, busy } = doctor.agenda;
   const precio = precioCaso(c, doctor);
 
@@ -83,7 +83,7 @@ export default function Horario() {
               <span className="flex flex-col leading-snug">
                 <b className="text-base">{c.oferta}</b>
                 <span className="text-sm font-bold text-muted-foreground">
-                  {precio === "Precio total" ? "Valoración previa" : precio} · Consultorio 631
+                  {precio === "Precio total" ? "Valoración previa" : precio} · {doctor.landing.consultorio}
                 </span>
               </span>
             </Card>
@@ -193,7 +193,13 @@ export default function Horario() {
                   aria-invalid={!!error("acepta")}
                   aria-describedby={error("acepta") ? "error-acepta" : undefined}
                 />
-                <span>Autorizo que el equipo de la Dra. Ana Karen y Lymbika usen esta información para coordinar mi atención. Aviso de privacidad.</span>
+                <span>
+                  Autorizo que el equipo de la Dra. Ana Karen y Lymbika usen esta información para coordinar mi atención.{" "}
+                  <a href={doctor.legal.privacidadUrl} target="_blank" rel="noopener" className="underline">
+                    Aviso de privacidad
+                  </a>
+                  .
+                </span>
               </Label>
               <ErrorCampo id="error-acepta" mensaje={error("acepta")} />
             </div>

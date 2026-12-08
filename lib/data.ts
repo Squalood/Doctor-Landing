@@ -1,7 +1,11 @@
 // Contenido y datos de la landing (extraídos del prototipo HTML).
 // Lo que viene de la API de Lymbika vive en ./doctor.ts.
 
+import type { Caso, Story, StoryFrame } from "./contenido";
 import type { Doctor } from "./doctor";
+
+// Los tipos del contenido editable viven en ./contenido.ts; se reexportan para no cambiar los imports.
+export type { Caso, Destino, Pregunta, Servicio, Story, StoryFrame } from "./contenido";
 
 /**
  * Archivos locales que no vienen de la API: el logo de Lymbika, igual para todos los doctores.
@@ -29,122 +33,17 @@ export function pathFor(v: View) {
   return v === "inicio" ? "/" : `/${v}`;
 }
 
-/** Destino de un botón: una vista o abrir la cámara para escanear estudios. */
-export type Destino = View | "scan";
-
-export type Caso = {
-  chip: string;
-  titulo: string;
-  ella: string;
-  oferta: string;
-  incluye: string[];
-  /** null = precio de consulta de la API */
-  precio: string | null;
-  nota: string;
-  cta: string;
-  go: View;
-  cta2: string;
-  go2: Destino;
-  motivo: string;
-};
-
-export const CASOS: Caso[] = [
-  {
-    chip: "Creatinina alta",
-    titulo: "Me salió la creatinina alta",
-    ella: "“Te explico en qué etapa están tus riñones y sales con tu plan por escrito.”",
-    oferta: "Valoración renal",
-    incluye: [
-      "En qué etapa están tus riñones, en palabras sencillas",
-      "Revisión de todos tus medicamentos",
-      "Plan por escrito y dudas por WhatsApp la semana siguiente",
-      "Medicamentos a precio preferencial con tu receta",
-    ],
-    precio: null,
-    nota: "30 min · primera vez",
-    cta: "Agendar valoración",
-    go: "horario",
-    cta2: "Leer más sobre creatinina alta",
-    go2: "creatinina",
-    motivo: "Me salió la creatinina alta en mis análisis.",
-  },
-  {
-    chip: "Diabetes o presión",
-    titulo: "Tengo diabetes o presión alta",
-    ella: "“Reviso tus análisis y tus medicamentos para proteger tus riñones desde hoy.”",
-    oferta: "Revisión y plan de control",
-    incluye: [
-      "Función de tus riñones con tus análisis",
-      "Metas de presión, azúcar y creatinina",
-      "Guía de alimentación para tu etapa",
-      "Medicamentos a precio preferencial con tu receta",
-    ],
-    precio: null,
-    nota: "30 min · primera vez",
-    cta: "Agendar revisión",
-    go: "horario",
-    cta2: "Mandar mis análisis primero",
-    go2: "scan",
-    motivo: "Tengo diabetes o presión alta y quiero revisar mis riñones.",
-  },
-  {
-    chip: "Me dijeron diálisis",
-    titulo: "Me dijeron que necesito diálisis",
-    ella: "“Antes de empezar, reviso tu caso desde cero y te doy mi opinión por escrito.”",
-    oferta: "Segunda opinión",
-    incluye: [
-      "Revisión de tus estudios, recetas y resúmenes",
-      "Todas las opciones de tratamiento, no solo una",
-      "Mi opinión por escrito para decidir con tu familia",
-    ],
-    precio: "[precio por confirmar]",
-    nota: "por escrito",
-    cta: "Pedir segunda opinión",
-    go: "mensajes",
-    cta2: "Mandar mis estudios",
-    go2: "scan",
-    motivo: "Me dijeron que necesito diálisis y quiero una segunda opinión.",
-  },
-  {
-    chip: "Catéter",
-    titulo: "Necesito un catéter para hemodiálisis",
-    ella: "“Yo misma lo coloco. Te damos un solo precio total, con hospital incluido.”",
-    oferta: "Colocación de catéter",
-    incluye: ["Tunelizado o temporal, según tu caso", "Hospital de la red incluido en el precio", "Seguimiento con la doctora"],
-    precio: "Precio total",
-    nota: "te lo damos en minutos",
-    cta: "Cotizar precio total",
-    go: "cateter",
-    cta2: "Cómo funciona",
-    go2: "cateter",
-    motivo: "Necesito colocación de catéter para hemodiálisis.",
-  },
-  {
-    chip: "Biopsia o trasplante",
-    titulo: "Me hablaron de biopsia o trasplante",
-    ella: "“Te explico para qué sirve, cómo se hace y qué sigue.”",
-    oferta: "Biopsia renal y protocolo de trasplante",
-    incluye: ["Valoración de tu caso", "Qué estudios se necesitan", "Siguientes pasos con fechas"],
-    precio: null,
-    nota: "valoración primero",
-    cta: "Agendar valoración",
-    go: "horario",
-    cta2: "Preguntar al equipo",
-    go2: "mensajes",
-    motivo: "Me hablaron de biopsia renal o trasplante.",
-  },
-];
-
-export type StoryFrame = { img?: string; cap?: string; text?: string; video?: string; poster?: string };
-export type Story = { t: string; img: string | null; frames: StoryFrame[]; cta: string; caso: number };
-
 /** Cuadro con foto del CMS; si la foto no está disponible, se muestra solo el texto. */
 function fotoFrame(url: string | undefined, cap: string): StoryFrame {
   return url ? { img: url, cap } : { text: cap };
 }
 
-/** Historias de la portada. Usa las fotos de la API y agrega las reseñas de pacientes a "Opiniones". */
+/**
+ * Historias de la portada. Si el CMS tiene historias (`landingHistorias`), se usan esas.
+ * Si no, se arman aquí con las fotos de la galería y las reseñas de pacientes en "Opiniones".
+ */
 export function buildStories(d: Doctor): Story[] {
+  if (d.historias) return d.historias;
   const doctora = d.fotos.doctora?.url;
   const proc = d.fotos.procedimiento?.url;
   const portada = d.fotos.portada?.url;
@@ -165,7 +64,7 @@ export function buildStories(d: Doctor): Story[] {
       t: "¿Diabetes?",
       img: videoPoster?.url ?? null,
       // sin video, la historia muestra su mensaje en texto
-      frames: [video ? { video: video.url, poster: videoPoster?.url } : { text: CASOS[1].ella }],
+      frames: [video ? { video: video.url, poster: videoPoster?.url } : { text: d.casos[1]?.ella ?? "" }],
       cta: "Agendar revisión",
       caso: 1,
     },
@@ -195,7 +94,7 @@ export function buildStories(d: Doctor): Story[] {
       t: "Opiniones",
       img: doctoraMini?.url ?? d.avatar,
       frames: [
-        { text: "5.0 en Google · 10 opiniones." },
+        { text: `${d.landing.google.calificacion} en Google · ${d.landing.google.opiniones} opiniones.` },
         { text: "“Excelente nefróloga. Muy profesional, dedicada y con un trato humano excepcional.”" },
         ...d.resenas.slice(0, 3).map((r) => ({ text: `“${r}”` })),
       ],
@@ -205,21 +104,7 @@ export function buildStories(d: Doctor): Story[] {
   ];
 }
 
-export const SERVICIOS = [
-  { svc: "Hemodiálisis", desc: "Indicación, inicio y seguimiento" },
-  { svc: "Diálisis peritoneal", desc: "Tratamiento que se hace en casa" },
-  { svc: "Trasplante renal", desc: "Evaluación antes y seguimiento después" },
-  { svc: "Biopsia renal", desc: "Para conocer la causa del daño" },
-  { svc: "Atención en hospitalización", desc: "Si estás internado y necesitas nefrología" },
-];
-
-/* ---------- WhatsApp y enlaces ---------- */
-export const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Hospital+Star+M%C3%A9dica+Ciudad+Ju%C3%A1rez";
-export const WAZE_URL = "https://waze.com/ul?q=Hospital%20Star%20M%C3%A9dica%20Ciudad%20Ju%C3%A1rez&navigate=yes";
-export const UBER_URL =
-  "https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff%5Bformatted_address%5D=Hospital%20Star%20M%C3%A9dica%20Ciudad%20Ju%C3%A1rez";
-export const REVIEWS_URL = "https://maps.app.goo.gl/Yvm2DaDYzaKuccgw5";
-
+/* ---------- WhatsApp ---------- */
 export function wa(d: Doctor, txt: string) {
   return `https://wa.me/${d.waNum}?text=${encodeURIComponent(txt)}`;
 }

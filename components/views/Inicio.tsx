@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { toggleVariants } from "../ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { CASOS, IMG, MAPS_URL, REVIEWS_URL, SERVICIOS, precioCaso, waCaso, waEnglish, waServicio } from "@/lib/data";
+import { IMG, precioCaso, waCaso, waEnglish, waServicio } from "@/lib/data";
 
 const SLOTS_INICIO: [number, number][] = [
   [0, 4],
@@ -28,7 +28,9 @@ const PERKS = [
 export default function Inicio() {
   const app = useApp();
   const { doctor, stories, caso, setCaso, go, openCam, big, toggleBig, toast } = app;
-  const c = CASOS[caso];
+  const { landing, legal } = doctor;
+  const g = landing.google;
+  const c = doctor.casos[caso] ?? doctor.casos[0];
   const precio = precioCaso(c, doctor);
   const { dias, horas } = doctor.agenda;
   const slots = SLOTS_INICIO.filter(([d, h]) => d < dias.length && h < horas.length);
@@ -63,7 +65,7 @@ export default function Inicio() {
   const google = (
     <Badge variant="pill">
       <Stars />
-      5.0 · 10 opiniones en <GoogleWord />
+      {g.calificacion} · {g.opiniones} opiniones en <GoogleWord />
     </Badge>
   );
   const credenciales = [
@@ -137,7 +139,7 @@ export default function Inicio() {
             CUIDAR TUS RIÑONES <span className="text-primary">A TIEMPO</span>
           </h1>
           <div className="text-base leading-tight font-extrabold lg:text-xl">{doctor.nombre}</div>
-          <div className="mt-0.5 text-xs font-bold text-pink lg:text-sm">Nefróloga certificada · {doctor.ubicacion}</div>
+          <div className="mt-0.5 text-xs font-bold text-pink lg:text-sm">{landing.etiqueta} · {doctor.ubicacion}</div>
           <div className="mt-3.5 flex items-start gap-3.5 lg:mt-6 lg:gap-6">
             <div className="shrink-0">
               <div className="text-xs font-bold text-muted-foreground">Primera consulta</div>
@@ -158,7 +160,7 @@ export default function Inicio() {
             </ul>
           </div>
           <a
-            href={MAPS_URL}
+            href={landing.mapas.maps}
             target="_blank"
             rel="noopener"
             className="mt-3.5 flex items-start gap-2 rounded-2xl bg-white/90 px-2.5 py-2 text-xs lg:mt-6 lg:max-w-md lg:px-3.5 lg:py-3 lg:text-sm leading-[1.35] shadow-[0_2px_10px_var(--shadow)]"
@@ -167,7 +169,9 @@ export default function Inicio() {
               <MapPinIcon className="size-4" />
             </span>
             <span>
-              <b>Consultorio 631 · Hospital Star Médica</b>
+              <b>
+                {landing.consultorio} · {landing.hospital}
+              </b>
               <br />
               Av. Paseo de la Victoria 4370 · <b className="text-primary">Cómo llegar ›</b>
             </span>
@@ -207,7 +211,7 @@ export default function Inicio() {
         )}
         <SectionTitle>¿Qué te está pasando?</SectionTitle>
         <ToggleGroup type="single" variant="chip" value={String(caso)} onValueChange={(v) => v && setCaso(+v)} aria-label="Elige tu caso">
-          {CASOS.map((x, i) => (
+          {doctor.casos.map((x, i) => (
             <ToggleGroupItem key={x.chip} value={String(i)}>
               {x.chip}
             </ToggleGroupItem>
@@ -232,14 +236,16 @@ export default function Inicio() {
           <Button className="mt-3 w-full" onClick={ctaCaso}>
             {c.cta}
           </Button>
-          <Button
-            variant="link"
-            size="link"
-            className="w-full justify-center text-foreground"
-            onClick={() => (c.go2 === "scan" ? openCam("horario") : go(c.go2))}
-          >
-            {c.cta2}
-          </Button>
+          {c.cta2 && c.go2 && (
+            <Button
+              variant="link"
+              size="link"
+              className="w-full justify-center text-foreground"
+              onClick={() => (c.go2 === "scan" ? openCam("horario") : c.go2 && go(c.go2))}
+            >
+              {c.cta2}
+            </Button>
+          )}
         </Card>
       </Section>
 
@@ -274,7 +280,7 @@ export default function Inicio() {
       <Section spaced>
         <SectionTitle>También atiende</SectionTitle>
         <Card padding="none" className="px-4 py-1">
-          {SERVICIOS.map((s) => (
+          {doctor.servicios.map((s) => (
             <a key={s.svc} className="flex min-h-15.5 items-center gap-2.5 border-b last:border-b-0" target="_blank" rel="noopener" href={waServicio(doctor, s.svc)}>
               <span className="flex flex-1 flex-col leading-tight">
                 <b className="text-base">{s.svc}</b>
@@ -311,14 +317,14 @@ export default function Inicio() {
         <Card>
           <div className="mb-2 flex items-center gap-2">
             <Stars className="text-lg" />
-            <b>5.0</b>
+            <b>{g.calificacion}</b>
             <span className="text-sm font-bold text-muted-foreground">
               en <GoogleWord />
             </span>
           </div>
           <div className="text-base leading-normal font-semibold">“Excelente nefróloga. Muy profesional, dedicada y con un trato humano excepcional.”</div>
-          <a href={REVIEWS_URL} target="_blank" rel="noopener" className="mt-2 block text-sm font-extrabold text-primary">
-            Reseña de <GoogleWord /> · Ver las 10 opiniones ›
+          <a href={g.url} target="_blank" rel="noopener" className="mt-2 block text-sm font-extrabold text-primary">
+            Reseña de <GoogleWord /> · Ver las {g.opiniones} opiniones ›
           </a>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
             {credenciales.map((t) => (
@@ -334,7 +340,13 @@ export default function Inicio() {
       <Container className="lg:mt-10 lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:border-t lg:py-4">
       <div className="flex items-center gap-2.5 px-4 pt-4.5 text-xs leading-[1.4] font-bold text-muted-foreground lg:mr-auto lg:px-0 lg:pt-0">
         <Iso className="size-6.5 shrink-0" />
-        <span>Clínica digital impulsada por Lymbika · Aviso de privacidad · COFEPRIS [número de permiso]</span>
+        <span>
+          Clínica digital impulsada por Lymbika ·{" "}
+          <a href={legal.privacidadUrl} target="_blank" rel="noopener" className="underline">
+            Aviso de privacidad
+          </a>
+          {legal.cofepris && <> · {legal.cofepris}</>}
+        </span>
       </div>
       {(doctor.instagram || doctor.facebook) && (
         <Section className="flex gap-4 pt-1.5 lg:pt-0">

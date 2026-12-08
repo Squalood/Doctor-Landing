@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CASOS, CONTROL_INICIAL, buildStories, hhmm, pathFor, type Destino, type MetricKey, type Story } from "@/lib/data";
+import { CONTROL_INICIAL, buildStories, hhmm, pathFor, type Destino, type MetricKey, type Story } from "@/lib/data";
 import type { Doctor } from "@/lib/doctor";
 import { toast as sonner } from "sonner";
 import { Toaster } from "./ui/sonner";
@@ -113,7 +113,7 @@ export default function AppProvider({ children, doctor }: { children: ReactNode;
     try {
       if (localStorage.getItem("lymbika-big")) setBig(true);
       const sc = localStorage.getItem("lymbika-caso");
-      if (sc !== null && sc !== "" && +sc > 0 && +sc < CASOS.length) {
+      if (sc !== null && sc !== "" && +sc > 0 && +sc < doctor.casos.length) {
         setCaso(+sc);
         setVolvio(true);
       }
@@ -246,9 +246,9 @@ export default function AppProvider({ children, doctor }: { children: ReactNode;
     (casoIdx: number) => {
       setStory(null);
       setCaso(casoIdx);
-      go(CASOS[casoIdx].go);
+      go(doctor.casos[casoIdx]?.go ?? "horario");
     },
-    [go]
+    [go, doctor]
   );
 
   const value = useMemo<Ctx>(

@@ -4,10 +4,8 @@ import type { Metadata } from "next";
 /** Dirección pública del sitio, sin "/" al final. La dirección sin "www" redirige a esta. */
 export const SITE_URL = "https://www.drakareniracheta.com";
 
-/** Consultorio (escrito a mano; ver PENDIENTES, sección 2). */
+/** Ciudad del consultorio. El consultorio y el hospital vienen del CMS (`doctor.landing`). */
 export const CONSULTORIO = {
-  nombre: "Consultorio 631",
-  hospital: "Hospital Star Médica",
   ciudad: "Ciudad Juárez",
   estado: "Chihuahua",
   pais: "MX",

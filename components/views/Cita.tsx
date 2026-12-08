@@ -8,7 +8,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
 import { Switch } from "../ui/switch";
-import { CASOS, MAPS_URL, UBER_URL, WAZE_URL, hhmm } from "@/lib/data";
+import { hhmm } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /** Código QR decorativo de 17×17 (mismo patrón que el prototipo). */
@@ -41,7 +41,8 @@ const QR_CELLS = (() => {
 const ETAPAS = ["Agendada", "Confirmada", "Recordatorio", "Consulta"];
 
 function LiveDemo() {
-  const { toast } = useApp();
+  const { toast, doctor } = useApp();
+  const { consultorio } = doctor.landing;
   const [stage, setStage] = useState(0); // 0 botón · 1 en vivo · 2 llegó · 3 siguiente
 
   useEffect(() => {
@@ -73,7 +74,7 @@ function LiveDemo() {
       ? "Antes de ti hay 2 pacientes. Te sugerimos llegar a las 4:15 pm."
       : stage === 2
         ? "Avisamos a la doctora. Te llaman en unos 10 minutos; puedes esperar en la sala."
-        : "Pasa al Consultorio 631 cuando te llamen.";
+        : `Pasa al ${consultorio} cuando te llamen.`;
   const done = stage === 1 ? 1 : stage === 2 ? 2 : 3;
   const queue = ["1", "2"].slice(0, 3 - done);
   const turn = "flex size-8.5 items-center justify-center rounded-full border-2 text-xs font-extrabold";
@@ -82,7 +83,7 @@ function LiveDemo() {
     <Card variant="gradient" className="animate-pop">
       <div className="flex items-center justify-between">
         <Eyebrow>HOY · EN VIVO</Eyebrow>
-        <Badge variant="pink">Consultorio 631</Badge>
+        <Badge variant="pink">{consultorio}</Badge>
       </div>
       <div className="mt-2 text-2xl font-extrabold tracking-[-.3px]">{titulo}</div>
       <div className="mt-1 text-md font-semibold text-muted-foreground">{sub}</div>
@@ -190,7 +191,7 @@ export default function Cita() {
                   </span>
                 </div>
                 <div className="mt-1.5 text-base font-extrabold">{doctor.nombre}</div>
-                <div className="text-xs font-bold text-muted-foreground">Nefrología · {CASOS[caso].oferta.toLowerCase()}</div>
+                <div className="text-xs font-bold text-muted-foreground">Nefrología · {(doctor.casos[caso] ?? doctor.casos[0]).oferta.toLowerCase()}</div>
                 <div className="mt-3.5 grid grid-cols-2 gap-3">
                   <PassField label="FECHA">
                     <b className="text-lg">{dias[dia]?.pase}</b>
@@ -199,8 +200,8 @@ export default function Cita() {
                     <b className="text-lg">{horaTxt.toUpperCase()}</b>
                   </PassField>
                   <PassField label="LUGAR">
-                    <b className="block text-md">Consultorio 631</b>
-                    <small className="font-semibold text-muted-foreground">Hospital Star Médica</small>
+                    <b className="block text-md">{doctor.landing.consultorio}</b>
+                    <small className="font-semibold text-muted-foreground">{doctor.landing.hospital}</small>
                   </PassField>
                   <PassField label="PACIENTE">
                     <b className="text-md">{form.nombre.trim() || "Tu nombre"}</b>
@@ -230,7 +231,7 @@ export default function Cita() {
             <Card>
               <CardTitle>Así te llega el recordatorio</CardTitle>
               <div className="mt-2.5 rounded-2xl bg-success-bg p-3 text-md leading-[1.45] font-semibold">
-                Mañana a las {horaTxt} tienes cita con la Dra. Ana Karen en el Consultorio 631.
+                Mañana a las {horaTxt} tienes cita con la Dra. Ana Karen en el {doctor.landing.consultorio}.
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <Button size="sm" className="bg-card text-success hover:bg-card/80" onClick={() => toast("Asistencia confirmada · la doctora lo ve en su agenda")}>
                     Confirmo
@@ -274,9 +275,9 @@ export default function Cita() {
               <CardTitle>Cómo llegar</CardTitle>
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {[
-                  ["Maps", MAPS_URL],
-                  ["Waze", WAZE_URL],
-                  ["Uber", UBER_URL],
+                  ["Maps", doctor.landing.mapas.maps],
+                  ["Waze", doctor.landing.mapas.waze],
+                  ["Uber", doctor.landing.mapas.uber],
                 ].map(([t, href]) => (
                   <Button key={t} asChild variant="outline" size="sm">
                     <a target="_blank" rel="noopener" href={href}>

@@ -3,8 +3,17 @@
 // - en el sitio publicado se conserva la última versión buena (ver getDoctor);
 // - al compilar o en local se usan los valores de respaldo (DEFAULTS) para que la página nunca se rompa.
 
+import { CONTENIDO_RESPALDO, POPULATE_DOCTOR, contenidoDesdeCms, type Contenido } from "./contenido";
+
 export const DOCTOR_SLUG = "dra-ana-karen-ramirez-iracheta";
-const API_URL = `https://lymbika-backend.onrender.com/api/doctors?filters[slug][$eq]=${DOCTOR_SLUG}&populate=*`;
+/**
+ * Backend de Lymbika. Para probar contra el Strapi local: LYMBIKA_API_URL=http://localhost:1337
+ * (en .env.local). Sin la variable se usa producción.
+ */
+const API_BASE = (process.env.LYMBIKA_API_URL ?? "https://lymbika-backend.onrender.com").replace(/\/$/, "");
+const API_URL = `${API_BASE}/api/doctors?filters[slug][$eq]=${DOCTOR_SLUG}&${POPULATE_DOCTOR}`;
+/** Avisos legales generales de Lymbika (COFEPRIS, aviso de privacidad). */
+const SITE_CONFIG_URL = `${API_BASE}/api/site-config`;
 export const REVALIDATE_SECONDS = 3600;
 /** Etiqueta de caché de los datos del doctor (la usa /api/revalidate para refrescar al guardar en el CMS). */
 export const DOCTOR_CACHE_TAG = "doctor";
@@ -31,7 +40,8 @@ const GALERIA = {
 } as const;
 type ArchivoGaleria = keyof typeof GALERIA;
 
-export type Doctor = {
+/** Datos de la doctora + contenido editable de la landing (casos, historias, consultorio, avisos: ver ./contenido.ts). */
+export type Doctor = Contenido & {
   nombre: string;
   ubicacion: string;
   bio: string;
@@ -99,6 +109,7 @@ export const DEFAULTS: Doctor = {
   resenas: [],
   agenda: buildAgenda(DEFAULT_DIAS_SEMANA, DEFAULT_INICIO, DEFAULT_FIN),
   fuente: "respaldo",
+  ...CONTENIDO_RESPALDO,
 };
 
 /* ---------- consulta a la API ---------- */
@@ -117,17 +128,32 @@ const API_TIMEOUT_MS = 60_000;
 const CONSERVAR_VERSION_ANTERIOR =
   process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build";
 
+const pedir = (url: string) =>
+  fetch(url, {
+    next: { revalidate: REVALIDATE_SECONDS, tags: [DOCTOR_CACHE_TAG] },
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+
+/** site-config es opcional: si falla, se usan los avisos de respaldo y la página sigue. */
+async function getSiteConfig(): Promise<unknown> {
+  try {
+    const res = await pedir(SITE_CONFIG_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json())?.data ?? null;
+  } catch (err) {
+    console.warn("[doctor] site-config no respondió; avisos legales de respaldo:", (err as Error).message);
+    return null;
+  }
+}
+
 export async function getDoctor(): Promise<Doctor> {
   try {
-    const res = await fetch(API_URL, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: [DOCTOR_CACHE_TAG] },
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
-    });
+    const [res, sitio] = await Promise.all([pedir(API_URL), getSiteConfig()]);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const d = json?.data?.[0];
     if (!d) throw new Error("Doctor no encontrado");
-    return normalize(d);
+    return normalize(d, sitio);
   } catch (err) {
     const motivo = (err as Error).message;
     if (CONSERVAR_VERSION_ANTERIOR) {
@@ -140,7 +166,7 @@ export async function getDoctor(): Promise<Doctor> {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function normalize(d: any): Doctor {
+function normalize(d: any, sitio: any): Doctor {
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
   const precio = typeof d.priceCon === "number" && d.priceCon > 0 ? d.priceCon : DEFAULTS.precio;
@@ -194,6 +220,7 @@ function normalize(d: any): Doctor {
     resenas,
     agenda: buildAgenda(diasSemana, inicio, fin),
     fuente: "api",
+    ...contenidoDesdeCms(d, sitio, resenas),
   };
 }
 

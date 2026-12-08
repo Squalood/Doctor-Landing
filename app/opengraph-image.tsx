@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getDoctor } from "@/lib/doctor";
-import { CONSULTORIO, SITE_URL } from "@/lib/sitio";
+import { SITE_URL } from "@/lib/sitio";
 
 export const alt = "Dra. Ana Karen Ramírez Iracheta, nefróloga en Ciudad Juárez";
 export const size = { width: 1200, height: 630 };
@@ -58,13 +58,13 @@ export default async function Image() {
               fontWeight: 800,
             }}
           >
-            Nefróloga certificada
+            {d.landing.etiqueta}
           </div>
           <div style={{ marginTop: 28, fontSize: 58, lineHeight: 1.1, fontWeight: 800, color: "#1b1d3a", letterSpacing: -1 }}>
             {d.nombre}
           </div>
           <div style={{ marginTop: 22, fontSize: 30, fontWeight: 600, color: "#5d6079" }}>
-            {`${CONSULTORIO.nombre} · ${CONSULTORIO.hospital}`}
+            {`${d.landing.consultorio} · ${d.landing.hospital}`}
           </div>
           <div style={{ fontSize: 30, fontWeight: 600, color: "#5d6079" }}>{d.ubicacion}</div>
           <div style={{ marginTop: 40, fontSize: 28, fontWeight: 800, color: "#6d4fd1" }}>{dominio}</div>

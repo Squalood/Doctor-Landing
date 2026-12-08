@@ -22,6 +22,12 @@ Los pasos para instalar, correr y publicar el proyecto están en el [README](REA
 
 ## 2. Datos del CMS (Lymbika)
 
+- [x] **Contenido editable en el CMS (fase 1):** el doctor tiene campos nuevos `landing` (etiqueta, consultorio, hospital, mapa, calificación de Google, aviso de urgencias), `landingCasos`, `landingHistorias`, `landingServicios` y `landingPreguntas`; `site-config` tiene `avisoCofepris` y `avisoPrivacidadUrl`. La landing los lee en [lib/contenido.ts](lib/contenido.ts). Mientras un campo esté vacío se usa el texto original (respaldo), así que se puede capturar poco a poco.
+  - [ ] 🔴 Desplegar el backend (`git push` en Lymbika-Backend) **antes** que la landing: la landing pide esos campos y el backend viejo responde error.
+  - [ ] 🟡 Capturar el contenido en el admin de producción (o cargar el texto actual con un script).
+  - [ ] 🟢 La dirección de la calle ("Av. Paseo de la Victoria 4370") sigue escrita en el código: `hospital` no tiene campo de dirección.
+  - [ ] 🟢 Las descripciones de SEO de Catéter y Agenda mencionan "Consultorio 631, Hospital Star Médica" fijo ([app/cateter/page.tsx](app/cateter/page.tsx), [app/horario/page.tsx](app/horario/page.tsx)).
+
 Ya vienen de la API: precio, horario de atención (días y horas de la agenda), WhatsApp, teléfono, cédula, nombre, ubicación, descripción, web, Instagram, Facebook, reseñas y el enlace al perfil en lymbika.com.
 
 - [x] **Nombre y ciudad sin acentos:** la API manda "Dra Ana Karen Ramirez Iracheta" y "Ciudad Juarez, Chih.". La página ya los corrige (`corregirOrtografia` en [lib/doctor.ts](lib/doctor.ts)) a "Dra. Ana Karen Ramírez Iracheta" y "Ciudad Juárez, Chih.".
@@ -29,10 +35,10 @@ Ya vienen de la API: precio, horario de atención (días y horas de la agenda), 
 - [ ] 🔴 **Idiomas:** `languagesSpoken` dice solo "Español", pero la landing dice "Atiende en inglés", tiene la opción "English · WhatsApp" y una pregunta frecuente que lo confirma. Confirmar con la doctora y corregir el que esté mal.
 - [ ] 🟡 **Duración de la consulta:** la landing dice 30 minutos y `service_rates` dice 60.
 - [ ] 🟡 **Horario:** la clínica dice "Lunes a Viernes 14:00–20:00" y el perfil "Martes a Viernes 15:00–20:00". La agenda usa el del perfil.
-- [ ] 🟡 **Tarifas sin nombre:** `service_rates` trae 5 precios ($1,111.11, $29,999, $1,388.89, $899, $1,999) sin decir a qué servicio corresponden. Con nombre se podrían mostrar en "También atiende" y en Catéter.
-- [ ] 🟡 **Precio de "Segunda opinión":** aparece como `[precio por confirmar]` en [lib/data.ts](lib/data.ts).
-- [ ] 🟢 **Calificación de Google** ("5.0 · 10 opiniones") escrita a mano. Actualizarla periódicamente o traerla de la API de Google Places.
-- [ ] 🟢 **Dirección escrita a mano** (Consultorio 631, Star Médica). La clínica en el CMS lista varias sedes ("Star Médica | UME | Sol"); decidir si se muestran.
+- [x] **Tarifas con nombre:** las 12 tarifas de `service_rates` ya tienen servicio y título. Ojo: su `price` está sin el IVA de 8 % ($1,111.11 = $1,200), por eso la landing usa `priceCon` para la consulta, igual que lymbika.com.
+- [ ] 🟡 **Precio de "Segunda opinión":** aparece como `[precio por confirmar]` (respaldo en [lib/contenido.ts](lib/contenido.ts)). Se corrige con el campo `precioTexto` del caso en el CMS.
+- [ ] 🟢 **Calificación de Google:** ya se edita en el CMS (`landing.googleCalificacion` y `googleOpiniones`), pero a mano. Actualizarla periódicamente o traerla de la API de Google Places.
+- [ ] 🟢 **Clínica sin ligar:** el doctor ya no tiene `clinic` en el CMS (llega vacío). La landing usa el WhatsApp de respaldo, que es el mismo número; revisar si se desligó a propósito.
 - [ ] 🟢 **Contenido sin usar de la API:** `videos` (2 Shorts de YouTube), `bannerImage` y el resto de fotos de `gallery`.
 
 ### Fotos
@@ -66,8 +72,8 @@ Todo esto se ve funcionando, pero no hace nada real todavía.
 
 ## 4. Legal y confianza
 
-- [ ] 🔴 **Número de permiso COFEPRIS:** hoy dice `[número de permiso]` en el pie.
-- [ ] 🔴 **Aviso de privacidad:** el texto aparece en el pie y en el formulario, pero no enlaza a ningún documento.
+- [ ] 🔴 **Aviso COFEPRIS:** se edita en `site-config.avisoCofepris` (es de Lymbika, no del doctor). Mientras esté vacío, el pie no lo muestra. lymbika.com usa "Aviso de publicidad COFEPRIS 2408022002A00006"; confirmar si aplica a esta landing.
+- [x] **Aviso de privacidad:** el pie y el formulario enlazan a `site-config.avisoPrivacidadUrl` (respaldo: https://lymbika.com/privacidad).
 - [ ] 🟡 **Avisos médicos:** revisar con la doctora los textos de urgencias ("llama al 911") y el de Mi Control.
 
 ## 5. Técnico
