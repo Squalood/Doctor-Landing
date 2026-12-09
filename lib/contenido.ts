@@ -1,4 +1,5 @@
-// Contenido editable de la landing: viene del CMS (campos `landing*` del doctor y `site-config`).
+// Contenido editable de la landing: viene del CMS (campos `landing*` del doctor, sus tarifas,
+// el grupo de preguntas `landingFaq` y `site-config`).
 // Cada parte tiene un respaldo con el texto original de la landing, que se usa mientras el CMS
 // esté vacío o si no trae esa parte. Así el contenido se puede capturar poco a poco.
 
@@ -71,8 +72,11 @@ export const POPULATE_DOCTOR = [
   "populate[landingCasos][populate][incluye]=true",
   "populate[landingHistorias][populate][miniatura]=true",
   "populate[landingHistorias][populate][cuadros][populate][archivo]=true",
-  "populate[landingServicios]=true",
-  "populate[landingPreguntas]=true",
+  // "También atiende": servicios médicos de las tarifas del doctor
+  "populate[service_rates][populate][medical_service][fields][0]=name",
+  "populate[service_rates][populate][medical_service][fields][1]=description",
+  // preguntas frecuentes: grupo de faq-group ligado al doctor
+  "populate[landingFaq][populate][faq]=true",
 ].join("&");
 
 /* ---------- respaldo (texto original de la landing) ---------- */
@@ -294,6 +298,25 @@ function historiaDesdeCms(h: any, totalCasos: number, resenas: string[]): Story 
   return { t, img: miniatura ?? null, frames, cta: str(h.boton) ?? "Agendar valoración", caso };
 }
 
+/**
+ * "También atiende": cada servicio médico ligado al doctor por sus tarifas, una sola vez y en el
+ * orden de las tarifas. Descripción: la de la primera tarifa de ese servicio que tenga una (es más
+ * corta y para pacientes); si ninguna, la del servicio médico.
+ */
+function serviciosDesdeTarifas(tarifas: any[]): Servicio[] {
+  const porServicio = new Map<string, Servicio>();
+  for (const t of tarifas) {
+    const m = t?.medical_service;
+    const nombre = str(m?.name);
+    if (!nombre) continue;
+    const clave = m.documentId ?? nombre;
+    const actual = porServicio.get(clave);
+    if (!actual) porServicio.set(clave, { svc: nombre, desc: str(t.descripcion) ?? str(m.description) ?? "" });
+    else if (str(t.descripcion) && actual.desc === (str(m.description) ?? "")) actual.desc = str(t.descripcion)!;
+  }
+  return [...porServicio.values()];
+}
+
 /** Convierte los campos de la landing del doctor y el site-config al formato de la página. */
 export function contenidoDesdeCms(d: any, sitio: any, resenas: string[]): Contenido {
   const lista = (v: unknown): any[] => (Array.isArray(v) ? v : []);
@@ -305,11 +328,9 @@ export function contenidoDesdeCms(d: any, sitio: any, resenas: string[]): Conten
     .map((h) => historiaDesdeCms(h, casos.length, resenas))
     .filter(Boolean) as Story[];
 
-  const servicios = lista(d.landingServicios)
-    .map((s) => ({ svc: str(s?.title), desc: str(s?.description) ?? "" }))
-    .filter((s): s is Servicio => !!s.svc);
+  const servicios = serviciosDesdeTarifas(lista(d.service_rates));
 
-  const preguntas = lista(d.landingPreguntas)
+  const preguntas = lista(d.landingFaq?.faq)
     .map((p) => [str(p?.question), str(p?.answer)])
     .filter((p): p is Pregunta => !!p[0] && !!p[1]);
 

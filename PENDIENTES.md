@@ -22,8 +22,10 @@ Los pasos para instalar, correr y publicar el proyecto están en el [README](REA
 
 ## 2. Datos del CMS (Lymbika)
 
-- [x] **Contenido editable en el CMS (fase 1):** el doctor tiene campos nuevos `landing` (etiqueta, consultorio, hospital, mapa, calificación de Google, aviso de urgencias), `landingCasos`, `landingHistorias`, `landingServicios` y `landingPreguntas`; `site-config` tiene `avisoCofepris` y `avisoPrivacidadUrl`. La landing los lee en [lib/contenido.ts](lib/contenido.ts). Mientras un campo esté vacío se usa el texto original (respaldo), así que se puede capturar poco a poco.
-  - [ ] 🔴 Desplegar el backend (`git push` en Lymbika-Backend) **antes** que la landing: la landing pide esos campos y el backend viejo responde error.
+- [x] **Contenido editable en el CMS (fase 1):** el doctor tiene campos nuevos `landing` (etiqueta, consultorio, hospital, mapa, calificación de Google, aviso de urgencias), `landingCasos`, `landingHistorias` y `landingFaq` (relación a un grupo de `faq-group`); "También atiende" sale de los servicios médicos de sus tarifas (`service_rates`); `site-config` tiene `avisoCofepris` y `avisoPrivacidadUrl`. La landing los lee en [lib/contenido.ts](lib/contenido.ts). Mientras un campo esté vacío se usa el texto original (respaldo), así que se puede capturar poco a poco.
+  - [ ] 🔴 Desplegar el backend (`git push` en Lymbika-Backend) **antes** que la landing: la landing pide esos campos y un backend sin ellos responde error (el sitio publicado conserva la versión anterior hasta que el backend esté listo).
+  - [ ] 🟡 Ligar un grupo de preguntas en `landingFaq` (en producción ya existen `faq-clinica-renal` y `faq-colocacion-de-cateter`). Las 3 preguntas actuales de Creatinina (referencia, duración, inglés) no están en ningún grupo.
+  - [ ] 🟢 Servicios que la landing mostraba y no existen en el CMS: **Diálisis peritoneal** y **Atención en hospitalización**. Para que salgan en "También atiende", darlos de alta en `medical-service` con una tarifa ligada a la doctora.
   - [ ] 🟡 Capturar el contenido en el admin de producción (o cargar el texto actual con un script).
   - [ ] 🟢 La dirección de la calle ("Av. Paseo de la Victoria 4370") sigue escrita en el código: `hospital` no tiene campo de dirección.
   - [ ] 🟢 Las descripciones de SEO de Catéter y Agenda mencionan "Consultorio 631, Hospital Star Médica" fijo ([app/cateter/page.tsx](app/cateter/page.tsx), [app/horario/page.tsx](app/horario/page.tsx)).
